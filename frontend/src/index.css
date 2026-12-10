@@ -1,0 +1,108 @@
+@import 'tailwindcss';
+
+/* HealthTrack design tokens: soft neutral canvas, white surfaces, navy ink, one blue, one teal. */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-canvas: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-line: #e3e8ef;
+  --color-line-strong: #cfd7e3;
+  --color-ink: #0f1b2d;
+  --color-ink-soft: #33435a;
+  --color-muted: #5d6b80;
+
+  --color-brand-50: #eef3ff;
+  --color-brand-100: #dce6fe;
+  --color-brand-500: #2f62e9;
+  --color-brand-600: #1d4fd7;
+  --color-brand-700: #1a40ad;
+
+  --color-accent-50: #ecfbf8;
+  --color-accent-500: #12a594;
+  --color-accent-600: #0d8a7c;
+  --color-accent-700: #0b6d63;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+}
+
+@utility panel {
+  @apply rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgba(15,27,45,0.04),0_4px_16px_-8px_rgba(15,27,45,0.08)];
+}
+@utility btn {
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility btn-primary {
+  @apply btn bg-brand-600 text-white shadow-sm shadow-brand-600/20 hover:bg-brand-700;
+}
+@utility btn-secondary {
+  @apply btn border border-line bg-surface text-ink-soft hover:border-line-strong hover:bg-canvas hover:text-ink;
+}
+@utility btn-ghost {
+  @apply btn text-ink-soft hover:bg-canvas hover:text-ink;
+}
+@utility field {
+  @apply h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-base text-ink placeholder:text-muted/70 transition-colors hover:border-line-strong focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 focus:outline-none sm:text-sm;
+}
+@utility field-error {
+  @apply border-rose-400 focus:border-rose-500 focus:ring-rose-500/10;
+}
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-ink;
+}
+@utility eyebrow {
+  @apply text-xs font-medium text-muted;
+}
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+.toast-in {
+  animation: toast-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+.skeleton {
+  background: linear-gradient(90deg, #eef1f5 0%, #f6f8fa 50%, #eef1f5 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Recharts: no focus ring box around the whole chart on click. */
+.recharts-wrapper:focus,
+.recharts-surface:focus {
+  outline: none;
+}

@@ -1,0 +1,32 @@
+# Render blueprint for the HealthTrack API (New -> Blueprint -> this repository).
+# Secrets are set in the Render dashboard (sync: false), never committed.
+services:
+  - type: web
+    name: healthtrack-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Migrations run on every start, so the schema always matches the code.
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: ENVIRONMENT
+        value: demo
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: healthtrack_db
+      # Upload the provider's CA certificate as a Secret File named ca.pem
+      - key: DB_SSL_CA
+        value: /etc/secrets/ca.pem
+      - key: CORS_ORIGINS
+        sync: false

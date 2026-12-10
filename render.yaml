@@ -8,7 +8,8 @@ services:
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     # Migrations run on every start, so the schema always matches the code.
-    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # The demo seed only fills patients P001/P002 when they have no entries; it never blocks start-up.
+    startCommand: alembic upgrade head && (python -m scripts.seed || true) && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION

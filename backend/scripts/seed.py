@@ -2,7 +2,8 @@
 
 Run manually:   python -m scripts.seed            (skips patients that already have entries)
                 python -m scripts.seed --reset    (replaces the entries of P001 and P002 only)
-Never runs automatically. Refuses to run when ENVIRONMENT=production.
+Refuses to run when ENVIRONMENT=production. The demo deployment (render.yaml, ENVIRONMENT=demo)
+runs it at start-up; because existing patients are skipped, that only fills an empty database.
 """
 import argparse
 import sys

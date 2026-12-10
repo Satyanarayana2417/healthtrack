@@ -290,7 +290,7 @@ Before submission the full stack was also checked end to end with Playwright aga
 
 1. **Database.** Create a MySQL service and download its CA certificate. Note host, port, user, password.
 2. **API on Render.** New → Blueprint → this repository (or a web service with root directory `backend`). Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `CORS_ORIGINS`, and add the CA file as a secret file named `ca.pem` (served at `/etc/secrets/ca.pem`, which `DB_SSL_CA` points to). The start command runs `alembic upgrade head` before `uvicorn`, so the schema is always current. Health check: `/health`.
-3. **Seed (optional).** From a local shell with the production variables exported: `python -m scripts.seed`. It refuses to run when `ENVIRONMENT=production`; the demo deployment uses `ENVIRONMENT=demo`.
+3. **Demo data.** The demo start command also runs `python -m scripts.seed`, which only fills P001/P002 when they have no entries, so restarts never duplicate data. The script refuses to run when `ENVIRONMENT=production`; this deployment uses `ENVIRONMENT=demo`.
 4. **Frontend on Vercel.** Import the repository with root directory `frontend`, framework Vite, and set `VITE_API_URL` to the Render URL. Then put the Vercel URL in the API's `CORS_ORIGINS`.
 
 ---

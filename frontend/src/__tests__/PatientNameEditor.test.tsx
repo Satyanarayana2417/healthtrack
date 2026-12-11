@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PatientNameEditor } from '../components/dashboard/PatientNameEditor'
+import { usePatient } from '../context/PatientContext'
 import { api } from '../services/api'
 import { renderWithProviders } from '../test/renderWithProviders'
 import type { PatientSummary } from '../types/api'
@@ -57,5 +58,26 @@ describe('PatientNameEditor (admin)', () => {
       ),
     )
     expect(renamePatient).not.toHaveBeenCalled()
+  })
+  it("never shows the previous patient's name under a newly picked ID", async () => {
+    getPatients.mockResolvedValue([{ ...p001, full_name: 'Priya Nair' }])
+    function Switcher() {
+      const { setPatientId } = usePatient()
+      return <button onClick={() => setPatientId('P003')}>switch</button>
+    }
+    const user = userEvent.setup()
+    renderWithProviders(
+      <>
+        <Switcher />
+        <PatientNameEditor />
+      </>,
+      { patientId: 'P001' },
+    )
+    expect(await screen.findByText('· Priya Nair', { exact: false })).toBeInTheDocument()
+
+    getPatients.mockReturnValue(new Promise(() => {})) // P003's list request is still loading
+    await user.click(screen.getByRole('button', { name: 'switch' }))
+    expect(await screen.findByText('Patient P003', { exact: false })).toBeInTheDocument()
+    expect(screen.queryByText('Priya Nair', { exact: false })).not.toBeInTheDocument()
   })
 })

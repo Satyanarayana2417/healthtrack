@@ -40,7 +40,8 @@ export function PatientNameEditor() {
     if (editing) inputRef.current?.select()
   }, [editing])
 
-  const name = patient?.full_name ?? null
+  // After switching patients the old record stays in state until the new fetch returns: never show it under the new ID.
+  const name = patient?.patient_id === patientId ? (patient.full_name ?? null) : null
 
   const start = () => {
     setDraft(name ?? '')

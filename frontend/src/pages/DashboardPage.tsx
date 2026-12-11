@@ -4,6 +4,7 @@ import { SeverityTrendChart } from '../components/charts/SeverityTrendChart'
 import { RecentEntries } from '../components/dashboard/RecentEntries'
 import { SeverityMix } from '../components/dashboard/SeverityMix'
 import { StatsStrip } from '../components/dashboard/StatsStrip'
+import { PatientNameEditor } from '../components/dashboard/PatientNameEditor'
 import { TrendInsightPanel } from '../components/dashboard/TrendInsightPanel'
 import { Panel } from '../components/ui/Panel'
 import { EmptyState, ErrorState, LoadingState, Skeleton } from '../components/ui/States'
@@ -24,7 +25,11 @@ export function DashboardPage() {
     <>
       <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-brand-600">Patient {patientId}</p>
+          {user?.role === 'admin' ? (
+            <PatientNameEditor />
+          ) : (
+            <p className="text-sm font-medium text-brand-600">Patient {patientId}</p>
+          )}
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-[30px]">
             {greeting()}
             {firstName && `, ${firstName}`}

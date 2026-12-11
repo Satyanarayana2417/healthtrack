@@ -9,7 +9,7 @@ A full-stack symptom tracker with patient and administrator accounts. A patient 
 | **Live app** | https://healthtrack-two-rho.vercel.app (create a patient account, or log in as the administrator to see the sample patients P001 and P002) |
 | **Live API** | https://healthtrack-211g.onrender.com/docs (free tier: the first request after a quiet period can take up to a minute) |
 | **Stack** | React 19 · TypeScript · Vite · Tailwind CSS 4 · Recharts — FastAPI · Pydantic 2 · SQLAlchemy 2 · Alembic — MySQL 8+ — pandas · NumPy · scikit-learn |
-| **Tests** | 78 backend tests (pytest + real MySQL test database) · 27 frontend tests (Vitest + Testing Library) |
+| **Tests** | 82 backend tests (pytest + real MySQL test database) · 29 frontend tests (Vitest + Testing Library) |
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
@@ -44,7 +44,7 @@ A full-stack symptom tracker with patient and administrator accounts. A patient 
 
 Every page has loading, empty and error states. The API client separates network failure, timeout, validation, server error and "database unavailable", and the UI words each one differently. On a free hosting tier the API can take up to a minute to wake up, so after 4 seconds of loading the UI says so instead of looking frozen.
 
-**Roles.** A **patient** sees and adds records only for their own patient ID: the ID is locked in the form and the server refuses anything else with `403`. An **administrator** sees every patient: the header has a searchable patient picker that lists every patient ID with the account name and entry count (IDs with records but no account show as sample records). The administrator account is created on start-up from `ADMIN_USERNAME` / `ADMIN_PASSWORD`; nobody can sign up as an administrator.
+**Roles.** A **patient** sees and adds records only for their own patient ID: the ID is locked in the form and the server refuses anything else with `403`. An **administrator** sees every patient: the header has a searchable patient picker that lists every patient ID with the account name and entry count (the synthetic sample patients have fictional names and are marked "no login"), and the dashboard has an **Edit name** button so an administrator can correct any patient's name. The administrator account is created on start-up from `ADMIN_USERNAME` / `ADMIN_PASSWORD`; nobody can sign up as an administrator.
 
 The seed data has **P001** (22 entries over 24 days with a falling trend) and **P002** (4 entries over 3 days, which shows the "not enough data yet" state); log in as the administrator to view them.
 
@@ -134,6 +134,12 @@ CREATE TABLE users (
   CONSTRAINT ck_users_role CHECK (role IN ('admin', 'patient')),
   CONSTRAINT ck_users_patient_has_id CHECK (role = 'admin' OR patient_id IS NOT NULL)
 );
+
+CREATE TABLE patient_profiles (                     -- names for patient IDs that have records but no account
+  patient_id VARCHAR(50)  NOT NULL PRIMARY KEY,
+  full_name  VARCHAR(100) NOT NULL,
+  updated_at DATETIME(6)  NOT NULL
+);
 ```
 
 - The composite index serves the two real queries: "all entries for a patient in time order" and "a patient's entries since a date".
@@ -160,7 +166,8 @@ All symptom, analytics and patient endpoints need `Authorization: Bearer <access
 | `POST` | `/api/auth/register` | Create a patient account (gets its own patient ID) and log in | `201` with token and user |
 | `POST` | `/api/auth/login` | Log in with username and password | `200` with token and user; `401` wrong details; `429` after 5 failures in 15 min |
 | `GET` | `/api/auth/me` | The logged-in account | `200` |
-| `GET` | `/api/patients` | Every patient with name and entry count (**admins only**) | `200` |
+| `GET` | `/api/patients` | Every patient with name, account flag and entry count (**admins only**) | `200` |
+| `PUT` | `/api/patients/{patient_id}/name` | Rename a patient: the account's name, or the display name of records without an account (**admins only**) | `200` |
 | `POST` | `/api/symptoms` | Log a symptom | `201` with the saved entry |
 | `GET` | `/api/symptoms/{patient_id}` | A patient's history, **oldest first** | `200` with a list (empty list if none) |
 | `GET` | `/api/analytics/{patient_id}` | 30-day summary, distributions and trend | `200` |
@@ -284,11 +291,11 @@ npm run dev                       # http://localhost:5173
 # Backend: needs the MySQL test database from step 1
 cd backend
 pip install -r requirements-dev.txt
-pytest                            # 78 tests
+pytest                            # 82 tests
 
 # Frontend
 cd frontend
-npm test                          # 27 tests
+npm test                          # 29 tests
 npm run lint
 npm run build                     # type-check + production build
 ```
@@ -378,7 +385,7 @@ Before submission the full stack was also checked end to end with Playwright aga
 
 **How the output was checked rather than trusted**
 
-- Everything was run, not just generated: 78 backend tests against a real MySQL test database, 27 frontend tests, ESLint and TypeScript with zero warnings, `alembic check` (model and migration match), and a 13-step end-to-end run against the real stack.
+- Everything was run, not just generated: 82 backend tests against a real MySQL test database, 29 frontend tests, ESLint and TypeScript with zero warnings, `alembic check` (model and migration match), and a 13-step end-to-end run against the real stack.
 - The ML numbers were checked against the chart: the seeded P001 data falls by design, and the model reports a decreasing trend with R² ≈ 0.9 and a held-out error far below the baseline; P002 correctly reports "not enough data".
 - Problems found during review and fixed: a Vitest hook that silently broke mocks (`mockReset` returned from `beforeEach`), Tailwind 4 rejecting custom classes inside `@layer components`, thin font rendering in Safari (switched to self-hosted static Inter), and mobile layout issues (truncated stats, wrapping labels).
 

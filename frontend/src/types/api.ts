@@ -110,6 +110,8 @@ export interface PatientSummary {
   patient_id: string
   /** Account holder's name; null for records without an account */
   full_name: string | null
+  /** False for records that have no login account (sample data) */
+  has_account: boolean
   entries: number
   last_entry_at: string | null
 }

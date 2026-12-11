@@ -36,17 +36,19 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Enter your password.'),
 })
 
+export const fullNameSchema = z
+  .string()
+  .trim()
+  .min(2, 'Enter your full name.')
+  .max(100, 'Keep your name under 100 characters.')
+  .refine((v) => !v.includes('@'), 'Enter your name, not an email address.')
+  .refine(
+    (v) => v.includes('@') || /^[\p{L}\p{M} .'-]+$/u.test(v),
+    "Use letters for your name; spaces, '.', '-' and ' are allowed between names.",
+  )
+
 export const registerSchema = z.object({
-  full_name: z
-    .string()
-    .trim()
-    .min(2, 'Enter your full name.')
-    .max(100, 'Keep your name under 100 characters.')
-    .refine((v) => !v.includes('@'), 'Enter your name, not an email address.')
-    .refine(
-      (v) => v.includes('@') || /^[\p{L}\p{M} .'-]+$/u.test(v),
-      "Use letters for your name; spaces, '.', '-' and ' are allowed between names.",
-    ),
+  full_name: fullNameSchema,
   username: z
     .string()
     .trim()

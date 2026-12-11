@@ -4,29 +4,35 @@ import unicodedata
 from datetime import datetime, timezone
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_serializer, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, field_serializer, field_validator
 
 USERNAME_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{2,29}$"  # stored lower-case
 
 Username = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, pattern=USERNAME_PATTERN)]
 
 
+
+
+def _real_name(value: str) -> str:
+    if "@" in value:
+        raise ValueError("Enter your name, not an email address.")
+    allowed = all(unicodedata.category(ch)[0] in "LM" or ch in " .'-" for ch in value)
+    if not allowed or sum(ch.isalpha() for ch in value) < 2:
+        raise ValueError("Use letters for your name; spaces, '.', '-' and ' are allowed between names.")
+    return " ".join(value.split())
+
+
+FullName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100), AfterValidator(_real_name)
+]
+
+
 class RegisterRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+    full_name: FullName
     username: Username
     password: Annotated[str, Field(min_length=8, max_length=128)]
-
-    @field_validator("full_name")
-    @classmethod
-    def real_name(cls, value: str) -> str:
-        if "@" in value:
-            raise ValueError("Enter your name, not an email address.")
-        allowed = all(unicodedata.category(ch)[0] in "LM" or ch in " .'-" for ch in value)
-        if not allowed or sum(ch.isalpha() for ch in value) < 2:
-            raise ValueError("Use letters for your name; spaces, '.', '-' and ' are allowed between names.")
-        return " ".join(value.split())
 
     @field_validator("password")
     @classmethod
@@ -65,9 +71,16 @@ class Session(BaseModel):
         return aware.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+class PatientNameUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"example": {"full_name": "Priya Nair"}})
+
+    full_name: FullName
+
+
 class PatientSummary(BaseModel):
     patient_id: str
-    full_name: str | None = Field(description="Account holder's name; empty for records without an account")
+    full_name: str | None = Field(description="Account holder's name, or the name an admin gave records without an account")
+    has_account: bool
     entries: int
     last_entry_at: datetime | None
 

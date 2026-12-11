@@ -110,6 +110,8 @@ export const api = {
   register: (input: RegisterInput) => request<AuthSession>(client.post('/api/auth/register', input)),
   me: () => request<AuthUser>(client.get('/api/auth/me')),
   getPatients: () => request<PatientSummary[]>(client.get('/api/patients')),
+  renamePatient: (patientId: string, fullName: string) =>
+    request<PatientSummary>(client.put(`/api/patients/${encodeURIComponent(patientId)}/name`, { full_name: fullName })),
   createSymptom: (entry: NewSymptomEntry) => request<SymptomEntry>(client.post('/api/symptoms', entry)),
   getSymptoms: (patientId: string) =>
     request<SymptomEntry[]>(client.get(`/api/symptoms/${encodeURIComponent(patientId)}`)),

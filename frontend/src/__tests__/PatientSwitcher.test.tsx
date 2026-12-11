@@ -13,9 +13,15 @@ vi.mock('../services/api', async (importOriginal) => {
 const getPatients = vi.mocked(api.getPatients)
 
 const patients: PatientSummary[] = [
-  { patient_id: 'P001', full_name: null, entries: 22, last_entry_at: '2026-12-10T09:00:00.000Z' },
-  { patient_id: 'P1001', full_name: 'Asha Reddy', entries: 3, last_entry_at: '2026-12-11T09:00:00.000Z' },
-  { patient_id: 'P1002', full_name: 'Ravi Kumar', entries: 0, last_entry_at: null },
+  { patient_id: 'P001', full_name: null, has_account: false, entries: 22, last_entry_at: '2026-12-10T09:00:00.000Z' },
+  {
+    patient_id: 'P1001',
+    full_name: 'Asha Reddy',
+    has_account: true,
+    entries: 3,
+    last_entry_at: '2026-12-11T09:00:00.000Z',
+  },
+  { patient_id: 'P1002', full_name: 'Ravi Kumar', has_account: false, entries: 0, last_entry_at: null },
 ]
 
 const optionTexts = () => screen.getAllByRole('option').map((o) => o.textContent ?? '')
@@ -33,13 +39,13 @@ describe('PatientSwitcher', () => {
 
     await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(3))
     const texts = optionTexts()
-    expect(texts[0]).toContain('Sample records')
+    expect(texts[0]).toContain('No name yet · no login')
     expect(texts[0]).toContain('22 entries')
     expect(texts[1]).toContain('Asha Reddy')
     expect(texts[2]).toContain('Ravi Kumar')
     expect(texts[2]).toContain('0 entries')
     expect(screen.getByRole('option', { name: /P001/ })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByText('3 total · 2 with accounts')).toBeInTheDocument()
+    expect(screen.getByText('3 total · 1 with login')).toBeInTheDocument()
   })
 
   it('filters by name and switches patient on click', async () => {

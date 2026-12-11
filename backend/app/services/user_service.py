@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import DUMMY_HASH, hash_password, verify_password
+from app.models.patient_profile import PatientProfile
 from app.models.symptom_log import SymptomLog
 from app.models.user import ROLE_ADMIN, ROLE_PATIENT, User
 from app.schemas.auth import RegisterRequest
@@ -79,7 +80,7 @@ def ensure_admin(db: Session, username: str, password: str) -> None:
 
 
 def list_patients(db: Session) -> list[dict]:
-    """Every patient ID that has an account or recorded entries, with entry counts."""
+    """Every patient ID that has an account, a name or recorded entries, with entry counts."""
     stats = {
         row.patient_id: (row.entries, row.last_entry_at)
         for row in db.execute(
@@ -90,17 +91,34 @@ def list_patients(db: Session) -> list[dict]:
             ).group_by(SymptomLog.patient_id)
         )
     }
-    names = {
+    profile_names = {p.patient_id: p.full_name for p in db.scalars(select(PatientProfile))}
+    account_names = {
         u.patient_id: u.full_name
         for u in db.scalars(select(User).where(User.role == ROLE_PATIENT, User.patient_id.is_not(None)))
     }
-    patients = [
+    return [
         {
             "patient_id": pid,
-            "full_name": names.get(pid),
+            "full_name": account_names.get(pid) or profile_names.get(pid),
+            "has_account": pid in account_names,
             "entries": stats.get(pid, (0, None))[0],
             "last_entry_at": stats.get(pid, (0, None))[1],
         }
-        for pid in sorted(set(stats) | set(names))
+        for pid in sorted(set(stats) | set(account_names) | set(profile_names))
     ]
-    return patients
+
+
+def set_patient_name(db: Session, patient_id: str, full_name: str) -> dict:
+    """Admins rename a patient: the account's name if there is one, otherwise the records' display name."""
+    user = db.scalar(select(User).where(User.patient_id == patient_id))
+    if user is not None:
+        user.full_name = full_name
+    else:
+        profile = db.get(PatientProfile, patient_id)
+        if profile is None:
+            db.add(PatientProfile(patient_id=patient_id, full_name=full_name, updated_at=utc_now()))
+        else:
+            profile.full_name = full_name
+            profile.updated_at = utc_now()
+    db.commit()
+    return next(p for p in list_patients(db) if p["patient_id"] == patient_id)

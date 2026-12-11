@@ -26,6 +26,7 @@ from sqlalchemy import delete  # noqa: E402
 from app.database.session import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.core.security import create_access_token, hash_password, login_throttle  # noqa: E402
+from app.models.patient_profile import PatientProfile  # noqa: E402
 from app.models.symptom_log import SymptomLog  # noqa: E402
 from app.models.user import User  # noqa: E402
 from app.services.symptom_service import utc_now  # noqa: E402
@@ -46,6 +47,7 @@ def _clean_table() -> None:
     with SessionLocal() as db:
         db.execute(delete(SymptomLog))
         db.execute(delete(User))
+        db.execute(delete(PatientProfile))
         db.commit()
     login_throttle.reset()
 

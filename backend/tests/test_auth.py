@@ -151,3 +151,49 @@ def test_admin_lists_patients_with_names_and_counts(client, anon_client, make_us
     rows = {p["patient_id"]: p for p in client.get("/api/patients").json()["data"]}
     assert rows["P001"]["entries"] == 1 and rows["P001"]["full_name"] is None
     assert rows["P1001"]["entries"] == 0 and rows["P1001"]["full_name"] == "Meena"
+    assert rows["P001"]["has_account"] is False and rows["P1001"]["has_account"] is True
+
+
+def test_admin_names_records_without_an_account(client):
+    client.post("/api/symptoms", json={"patient_id": "P001", "symptom_description": "Cough", "severity": 3})
+    response = client.put("/api/patients/p001/name", json={"full_name": "  Priya   Nair "})
+    assert response.status_code == 200
+    assert response.json()["data"] | {"last_entry_at": None} == {
+        "patient_id": "P001", "full_name": "Priya Nair", "has_account": False, "entries": 1, "last_entry_at": None}
+
+    client.put("/api/patients/P001/name", json={"full_name": "Priya N. Menon"})
+    rows = {p["patient_id"]: p for p in client.get("/api/patients").json()["data"]}
+    assert rows["P001"]["full_name"] == "Priya N. Menon"
+
+
+def test_admin_rename_updates_the_account_name(client, make_user):
+    make_user("john", patient_id="P1002")
+    response = client.put("/api/patients/P1002/name", json={"full_name": "John Mathew"})
+    assert response.status_code == 200 and response.json()["data"]["has_account"] is True
+    rows = {p["patient_id"]: p for p in client.get("/api/patients").json()["data"]}
+    assert rows["P1002"]["full_name"] == "John Mathew"
+
+
+def test_rename_rules(anon_client, make_user):
+    _, patient = make_user("meena", patient_id="P1001")
+    _, admin = make_user("boss", role="admin")
+    body = {"full_name": "Someone Else"}
+    assert anon_client.put("/api/patients/P1001/name", json=body).status_code == 401
+    assert anon_client.put("/api/patients/P1001/name", json=body, headers=patient).status_code == 403
+    bad = anon_client.put("/api/patients/P1001/name", json={"full_name": "a@b.com"}, headers=admin)
+    assert bad.status_code == 422 and bad.json()["message"] == "Enter your name, not an email address."
+    assert anon_client.put("/api/patients/bad id/name", json=body, headers=admin).status_code == 422
+
+
+def test_browser_may_send_the_rename_request(anon_client):
+    """The rename call is a PUT with a token; the CORS preflight must allow both."""
+    response = anon_client.options(
+        "/api/patients/P001/name",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "PUT",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+    assert response.status_code == 200
+    assert "PUT" in response.headers["access-control-allow-methods"]

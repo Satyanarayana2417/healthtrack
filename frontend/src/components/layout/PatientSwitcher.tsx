@@ -6,7 +6,7 @@ import { usePatient } from '../../context/PatientContext'
 import { patientIdSchema } from '../../utils/validation'
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'error'
-type Option = { id: string; name: string | null; entries: number | null }
+type Option = { id: string; name: string | null; entries: number | null; account: boolean }
 
 const entriesLabel = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`
 
@@ -17,7 +17,7 @@ function initials(name: string) {
 
 /** Administrators pick any patient here: every patient ID with its name and entry count, searchable. */
 export function PatientSwitcher() {
-  const { patientId, setPatientId } = usePatient()
+  const { patientId, setPatientId, dataVersion } = usePatient()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
@@ -49,7 +49,7 @@ export function PatientSwitcher() {
   }, [])
 
   // Load once for the trigger's name, and again on every open so new sign-ups appear.
-  useEffect(() => fetchPatients(), [fetchPatients])
+  useEffect(() => fetchPatients(), [fetchPatients, dataVersion])
   useEffect(() => {
     if (!open) return
     const cancel = fetchPatients()
@@ -73,12 +73,12 @@ export function PatientSwitcher() {
     const q = query.trim().toLowerCase()
     const matches: Option[] = patients
       .filter((p) => !q || p.patient_id.toLowerCase().includes(q) || (p.full_name ?? '').toLowerCase().includes(q))
-      .map((p) => ({ id: p.patient_id, name: p.full_name, entries: p.entries }))
+      .map((p) => ({ id: p.patient_id, name: p.full_name, entries: p.entries, account: p.has_account }))
     // Offer to open a typed ID that is not listed, unless the text was a name search.
     const typed = patientIdSchema.safeParse(query)
     const nameHit = patients.some((p) => (p.full_name ?? '').toLowerCase().includes(q))
     if (q && typed.success && !nameHit && !patients.some((p) => p.patient_id === typed.data))
-      matches.push({ id: typed.data, name: null, entries: null })
+      matches.push({ id: typed.data, name: null, entries: null, account: false })
     return matches
   }, [patients, query])
 
@@ -118,7 +118,7 @@ export function PatientSwitcher() {
     }
   }
 
-  const accountCount = patients.filter((p) => p.full_name).length
+  const accountCount = patients.filter((p) => p.has_account).length
 
   return (
     <div ref={rootRef} className="relative">
@@ -180,7 +180,7 @@ export function PatientSwitcher() {
             <span>All patients</span>
             {load === 'ready' && (
               <span className="num">
-                {patients.length} total · {accountCount} with accounts
+                {patients.length} total · {accountCount} with login
               </span>
             )}
           </p>
@@ -226,7 +226,9 @@ export function PatientSwitcher() {
                       {typed ? `Open ${option.id}` : option.id}
                     </span>
                     <span className="block truncate text-xs text-muted">
-                      {typed ? 'Not in the list yet' : (option.name ?? 'Sample records')}
+                      {typed
+                        ? 'Not in the list yet'
+                        : `${option.name ?? 'No name yet'}${option.account ? '' : ' · no login'}`}
                     </span>
                   </span>
                   {!typed && (

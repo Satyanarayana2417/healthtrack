@@ -13,6 +13,7 @@ from sqlalchemy import delete
 
 from app.core.config import get_settings
 from app.database.session import SessionLocal
+from app.models.patient_profile import PatientProfile
 from app.models.symptom_log import SymptomLog
 from app.services.symptom_service import count_symptoms, utc_now
 
@@ -49,6 +50,8 @@ P002 = [
     (1, 3, "Mild fever", 6),
 ]
 DEMO_PATIENTS = {"P001": P001, "P002": P002}
+# Fictional display names for the synthetic patients (they have records but no login account).
+DEMO_NAMES = {"P001": "Priya Nair", "P002": "Arjun Mehta"}
 
 
 def main() -> int:
@@ -63,6 +66,10 @@ def main() -> int:
 
     now = utc_now()
     with SessionLocal() as db:
+        for patient_id, name in DEMO_NAMES.items():
+            if db.get(PatientProfile, patient_id) is None:
+                db.add(PatientProfile(patient_id=patient_id, full_name=name, updated_at=now))
+        db.commit()
         for patient_id, rows in DEMO_PATIENTS.items():
             if args.reset:
                 db.execute(delete(SymptomLog).where(SymptomLog.patient_id == patient_id))

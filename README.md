@@ -17,19 +17,49 @@ A full-stack symptom tracker with patient and administrator accounts. A patient 
 
 ## Contents
 
-1. [Checking the requirements](#checking-the-requirements)
-1. [Features](#features)
-2. [Architecture](#architecture)
-3. [Database schema](#database-schema)
-4. [API](#api)
-5. [How the trend is calculated (ML)](#how-the-trend-is-calculated-ml)
-6. [Run it locally](#run-it-locally)
-7. [Tests](#tests)
-8. [Deployment](#deployment)
-9. [Key decisions and trade-offs](#key-decisions-and-trade-offs)
-10. [Security considerations](#security-considerations)
-11. [Limitations and future work](#limitations-and-future-work)
-12. [AI Tools Usage](#ai-tools-usage)
+1. [The problem](#the-problem)
+2. [The solution](#the-solution)
+3. [Checking the requirements](#checking-the-requirements)
+4. [Features](#features)
+5. [Architecture](#architecture)
+6. [Database schema](#database-schema)
+7. [API](#api)
+8. [How the trend is calculated (ML)](#how-the-trend-is-calculated-ml)
+9. [Run it locally](#run-it-locally)
+10. [Tests](#tests)
+11. [Deployment](#deployment)
+12. [Key decisions and trade-offs](#key-decisions-and-trade-offs)
+13. [Security considerations](#security-considerations)
+14. [Limitations and future work](#limitations-and-future-work)
+15. [AI Tools Usage](#ai-tools-usage)
+
+---
+
+## The problem
+
+Patients often struggle to tell a doctor how their symptoms changed over time. At the consultation they remember how they feel today, but not when it started, how bad it was on earlier days, or whether it was getting better or worse. Notes in notebooks or scattered messages are hard to keep and hard to read, and the doctor rarely has a structured day-by-day history.
+
+**Example.** Ravi has had a headache for several days:
+
+| Day | Severity |
+|---|---|
+| Monday | 8/10 |
+| Tuesday | 7/10 |
+| Wednesday | 6/10 |
+| Thursday | 4/10 |
+| Friday | 7/10 |
+
+On Saturday the doctor asks: *"How has your headache been over the last few days? Is it getting better or worse?"* Ravi cannot recall each day. The real answer (it improved, then got worse again on Friday) is lost.
+
+## The solution
+
+HealthTrack lets the patient record each symptom when it happens, so the consultation uses recorded data instead of memory.
+
+- **Patient:** creates an account, logs a symptom with a 1–10 severity (the server stamps the time), sees the full history oldest first, and a simple dashboard: a plain-language message, today's level, and a 30-day "How have you been feeling?" line chart.
+- **Doctor / clinic (administrator account):** picks any patient and sees their history, daily averages, severity and symptom distributions, and the trend.
+- **Trend (ML):** a scikit-learn Linear Regression on daily averages says whether recorded severity is increasing, decreasing or stable, and how clear that pattern is. It summarises the numbers entered; it does not diagnose.
+
+With Ravi's entries, the doctor sees the chart drop from 8 to 4 and rise to 7 on Friday, and can ask the right follow-up questions.
 
 ---
 
@@ -409,6 +439,14 @@ Before submission the full stack was also checked end to end with Playwright aga
 - Time-zone aware day grouping per patient (days are UTC today, so an entry late at night in India can count towards the next UTC day).
 - Better models once there is more data: robust regression or a rolling median to reduce the effect of single outlier days, per-symptom trends, confidence intervals for the slope.
 - CI pipeline (GitHub Actions) running both test suites against a MySQL service container.
+
+### Planned feature advancements
+
+1. **Doctor accounts and dashboard:** a separate doctor role that sees only the patients who granted access.
+2. **Patient-controlled access:** patients grant or revoke a doctor's access to their records at any time.
+3. **Consultation reports:** a downloadable PDF with the symptom history and graphs, ready to share with a doctor.
+4. **7-day progress view:** a short-term graph next to the 30-day one.
+5. **Richer insights:** per-symptom trends and frequency alerts, still as plain summaries, never a diagnosis.
 
 ---
 

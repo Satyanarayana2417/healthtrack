@@ -21,7 +21,7 @@ function TrendTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
       ) : (
         <p className="flex items-center gap-2 text-ink-soft">
           <span className="size-2 rounded-full" style={{ background: OBSERVED }} />
-          Average severity <span className="num ml-auto pl-3 font-semibold text-ink">{row.observed.toFixed(1)}</span>
+          Your score <span className="num ml-auto pl-3 font-semibold text-ink">{row.observed.toFixed(1)} / 10</span>
         </p>
       )}
       {row.observed !== null && (
@@ -32,7 +32,7 @@ function TrendTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
       {row.estimate !== null && (
         <p className="mt-1.5 flex items-center gap-2 text-ink-soft">
           <span className="h-0.5 w-2 rounded" style={{ background: ESTIMATE }} />
-          Trend estimate <span className="num ml-auto pl-3 font-semibold text-ink">{row.estimate.toFixed(1)}</span>
+          Overall direction <span className="num ml-auto pl-3 font-semibold text-ink">{row.estimate.toFixed(1)}</span>
         </p>
       )}
     </div>
@@ -78,7 +78,7 @@ export function SeverityTrendChart({ analytics }: { analytics: Analytics }) {
             wrapperStyle={{ fontSize: 12, color: '#33435a' }}
           />
           <Line
-            name="Daily average (observed)"
+            name="Your daily score"
             type="linear"
             dataKey="observed"
             stroke={OBSERVED}
@@ -90,7 +90,7 @@ export function SeverityTrendChart({ analytics }: { analytics: Analytics }) {
           />
           {hasEstimate && (
             <Line
-              name="Trend estimate (model)"
+              name="Overall direction"
               type="linear"
               dataKey="estimate"
               stroke={ESTIMATE}

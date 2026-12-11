@@ -98,7 +98,7 @@ export function AnalyticsPage() {
           <div className="grid gap-6 lg:grid-cols-3">
             <Panel
               title="Average severity over 30 days"
-              subtitle="Observed daily averages and the model's trend line"
+              subtitle="Your daily scores and the overall direction"
               className="lg:col-span-2"
             >
               <SeverityTrendChart analytics={data} />

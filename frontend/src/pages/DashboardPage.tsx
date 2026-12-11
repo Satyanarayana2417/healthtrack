@@ -59,7 +59,7 @@ export function DashboardPage() {
           <div className="grid gap-6 lg:grid-cols-3">
             <Panel
               title="Severity trend"
-              subtitle={`Average severity per day · ${formatDay(data.window_start)} – ${formatDay(data.window_end)}`}
+              subtitle={`Your average score (1–10) each day · ${formatDay(data.window_start)} – ${formatDay(data.window_end)}`}
               className="lg:col-span-2"
             >
               {data.summary.entries_last_30_days === 0 ? (

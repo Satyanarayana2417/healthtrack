@@ -26,6 +26,14 @@ class Settings(BaseSettings):
     db_ssl_ca: str | None = None
     db_ssl_required: bool = False
 
+    # Signs login tokens. Required outside development/test; generate a long random value.
+    jwt_secret: str = ""
+    jwt_expire_minutes: int = 480
+
+    # Optional: creates this admin account at start-up when it does not exist yet.
+    admin_username: str | None = None
+    admin_password: str | None = None
+
     # Comma-separated list of browser origins allowed to call the API.
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 

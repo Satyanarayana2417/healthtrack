@@ -1,0 +1,65 @@
+"""Request and response models for sign-up, login and patient lists."""
+import re
+from datetime import datetime, timezone
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_serializer, field_validator
+
+USERNAME_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{2,29}$"  # stored lower-case
+
+Username = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, pattern=USERNAME_PATTERN)]
+
+
+class RegisterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+    username: Username
+    password: Annotated[str, Field(min_length=8, max_length=128)]
+
+    @field_validator("password")
+    @classmethod
+    def password_strength(cls, value: str) -> str:
+        if not re.search(r"[A-Za-z]", value) or not re.search(r"\d", value):
+            raise ValueError("Password must include at least one letter and one digit.")
+        return value
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    username: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, min_length=1, max_length=30)]
+    password: Annotated[str, Field(min_length=1, max_length=128)]
+
+
+class UserRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+    full_name: str
+    role: str
+    patient_id: str | None
+
+
+class Session(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_at: datetime
+    user: UserRead
+
+    @field_serializer("expires_at")
+    def _iso(self, value: datetime) -> str:
+        aware = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        return aware.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class PatientSummary(BaseModel):
+    patient_id: str
+    full_name: str | None = Field(description="Account holder's name; empty for records without an account")
+    entries: int
+    last_entry_at: datetime | None
+
+    @field_serializer("last_entry_at")
+    def _utc(self, value: datetime | None) -> str | None:
+        return None if value is None else value.isoformat(timespec="milliseconds") + "Z"

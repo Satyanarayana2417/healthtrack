@@ -22,7 +22,10 @@ from sqlalchemy import delete  # noqa: E402
 
 from app.database.session import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.core.security import create_access_token, hash_password, login_throttle  # noqa: E402
 from app.models.symptom_log import SymptomLog  # noqa: E402
+from app.models.user import User  # noqa: E402
+from app.services.symptom_service import utc_now  # noqa: E402
 
 assert engine.url.database == _settings.test_db_name
 
@@ -39,13 +42,52 @@ def _schema() -> Iterator[None]:
 def _clean_table() -> None:
     with SessionLocal() as db:
         db.execute(delete(SymptomLog))
+        db.execute(delete(User))
         db.commit()
+    login_throttle.reset()
+
+
+def _create_user(username: str, role: str, patient_id: str | None, password: str = "secret123") -> User:
+    with SessionLocal() as db:
+        user = User(
+            username=username,
+            full_name=username.title(),
+            password_hash=hash_password(password),
+            role=role,
+            patient_id=patient_id,
+            created_at=utc_now(),
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        return user
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
+def make_user():
+    """Creates an account and returns (user, auth headers)."""
+
+    def _make(username: str, role: str = "patient", patient_id: str | None = None, password: str = "secret123"):
+        user = _create_user(username, role, patient_id, password)
+        token, _ = create_access_token(user.id, user.role)
+        return user, {"Authorization": f"Bearer {token}"}
+
+    return _make
+
+
+@pytest.fixture
+def anon_client() -> Iterator[TestClient]:
+    """A client that is not logged in."""
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def client(anon_client, make_user) -> TestClient:
+    """A client logged in as an administrator, who may read and write every patient."""
+    _, headers = make_user("admin", role="admin")
+    anon_client.headers.update(headers)
+    return anon_client
 
 
 @pytest.fixture

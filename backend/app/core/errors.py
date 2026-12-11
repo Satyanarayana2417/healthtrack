@@ -16,11 +16,20 @@ FIELD_LABELS = {
     "patient_id": "Patient ID",
     "symptom_description": "Symptom description",
     "severity": "Severity",
+    "full_name": "Full name",
+    "username": "Username",
+    "password": "Password",
 }
 PATIENT_ID_RULE = "Patient ID must be 1-50 letters, digits, '-' or '_' (for example P001)."
+USERNAME_RULE = "Username must be 3-30 characters: letters, digits, '.', '_' or '-', starting with a letter or digit."
+PASSWORD_RULE = "Password must be 8-128 characters and include at least one letter and one digit."
+FULL_NAME_RULE = "Full name must be 2-100 characters."
 FIELD_RULES = {
     "severity": "Severity must be a whole number from 1 to 10.",
     "patient_id": PATIENT_ID_RULE,
+    "username": USERNAME_RULE,
+    "password": PASSWORD_RULE,
+    "full_name": FULL_NAME_RULE,
 }
 
 
@@ -40,7 +49,9 @@ def _friendly(error: dict) -> dict:
     if kind == "missing":
         return {"field": field, "message": f"{FIELD_LABELS.get(field, field)} is required."}
     if kind == "extra_forbidden":
-        return {"field": field, "message": f"'{field}' is not accepted. The timestamp is set by the server."}
+        if field == "timestamp":
+            return {"field": field, "message": "'timestamp' is not accepted. The timestamp is set by the server."}
+        return {"field": field, "message": f"'{field}' is not an accepted field."}
     if field == "symptom_description":
         if kind == "string_too_short":
             return {"field": field, "message": "Symptom description cannot be empty."}

@@ -42,8 +42,14 @@ P001 = [
     (1, 2, "Mild headache", 2),
     (0, 1, "Mild headache", 2),
 ]
-# P002: only a few days of entries, which shows the "insufficient data" state of the trend model.
+# P002: a cold building up again over ~2 weeks (a rising trend).
 P002 = [
+    (16, 3, "Blocked nose", 3),
+    (14, 5, "Sneezing in the morning", 3),
+    (12, 2, "Scratchy throat", 4),
+    (9, 6, "Blocked nose", 3),
+    (6, 4, "Tiredness", 4),
+    (5, 2, "Scratchy throat", 4),
     (3, 4, "Dry cough", 4),
     (2, 6, "Sore throat", 5),
     (2, 2, "Dry cough", 5),

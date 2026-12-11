@@ -39,13 +39,14 @@ describe('PatientSwitcher', () => {
 
     await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(3))
     const texts = optionTexts()
-    expect(texts[0]).toContain('No name yet · no login')
+    expect(texts[0]).toContain('No name yet')
+    expect(texts.join(' ')).not.toContain('login')
     expect(texts[0]).toContain('22 entries')
     expect(texts[1]).toContain('Asha Reddy')
     expect(texts[2]).toContain('Ravi Kumar')
     expect(texts[2]).toContain('0 entries')
     expect(screen.getByRole('option', { name: /P001/ })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByText('3 total · 1 with login')).toBeInTheDocument()
+    expect(screen.getByText('3 patients')).toBeInTheDocument()
   })
 
   it('filters by name and switches patient on click', async () => {

@@ -6,7 +6,7 @@ import { usePatient } from '../../context/PatientContext'
 import { patientIdSchema } from '../../utils/validation'
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'error'
-type Option = { id: string; name: string | null; entries: number | null; account: boolean }
+type Option = { id: string; name: string | null; entries: number | null }
 
 const entriesLabel = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`
 
@@ -73,12 +73,12 @@ export function PatientSwitcher() {
     const q = query.trim().toLowerCase()
     const matches: Option[] = patients
       .filter((p) => !q || p.patient_id.toLowerCase().includes(q) || (p.full_name ?? '').toLowerCase().includes(q))
-      .map((p) => ({ id: p.patient_id, name: p.full_name, entries: p.entries, account: p.has_account }))
+      .map((p) => ({ id: p.patient_id, name: p.full_name, entries: p.entries }))
     // Offer to open a typed ID that is not listed, unless the text was a name search.
     const typed = patientIdSchema.safeParse(query)
     const nameHit = patients.some((p) => (p.full_name ?? '').toLowerCase().includes(q))
     if (q && typed.success && !nameHit && !patients.some((p) => p.patient_id === typed.data))
-      matches.push({ id: typed.data, name: null, entries: null, account: false })
+      matches.push({ id: typed.data, name: null, entries: null })
     return matches
   }, [patients, query])
 
@@ -117,8 +117,6 @@ export function PatientSwitcher() {
       close(false)
     }
   }
-
-  const accountCount = patients.filter((p) => p.has_account).length
 
   return (
     <div ref={rootRef} className="relative">
@@ -180,7 +178,7 @@ export function PatientSwitcher() {
             <span>All patients</span>
             {load === 'ready' && (
               <span className="num">
-                {patients.length} total · {accountCount} with login
+                {patients.length} {patients.length === 1 ? 'patient' : 'patients'}
               </span>
             )}
           </p>
@@ -226,9 +224,7 @@ export function PatientSwitcher() {
                       {typed ? `Open ${option.id}` : option.id}
                     </span>
                     <span className="block truncate text-xs text-muted">
-                      {typed
-                        ? 'Not in the list yet'
-                        : `${option.name ?? 'No name yet'}${option.account ? '' : ' · no login'}`}
+                      {typed ? 'Not in the list yet' : (option.name ?? 'No name yet')}
                     </span>
                   </span>
                   {!typed && (

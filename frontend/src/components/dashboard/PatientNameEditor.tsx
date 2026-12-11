@@ -119,7 +119,6 @@ export function PatientNameEditor() {
       <span>
         Patient {patientId}
         {name && <span className="text-ink-soft"> · {name}</span>}
-        {patient && !patient.has_account && <span className="font-normal text-muted"> · no login</span>}
       </span>
       <button
         ref={editRef}

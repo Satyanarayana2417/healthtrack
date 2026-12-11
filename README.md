@@ -46,7 +46,7 @@ Every page has loading, empty and error states. The API client separates network
 
 **Roles.** A **patient** sees and adds records only for their own patient ID: the ID is locked in the form and the server refuses anything else with `403`. An **administrator** sees every patient: the header has a searchable patient picker that lists every patient ID with the account name and entry count (the synthetic sample patients have fictional names and are marked "no login"), and the dashboard has an **Edit name** button so an administrator can correct any patient's name. The administrator account is created on start-up from `ADMIN_USERNAME` / `ADMIN_PASSWORD`; nobody can sign up as an administrator.
 
-The seed data has **P001** (22 entries over 24 days with a falling trend) and **P002** (4 entries over 3 days, which shows the "not enough data yet" state); log in as the administrator to view them.
+The seed data has **P001** (22 entries over 24 days with a falling trend) and **P002** (10 entries over about two weeks with a rising trend); log in as the administrator to view them. A new account shows the "not enough data yet" state until it has entries on 5 different days.
 
 | Log symptom | History | Phone |
 |---|---|---|
@@ -324,7 +324,7 @@ Before submission the full stack was also checked end to end with Playwright aga
 
 1. **Database.** Create a MySQL service and download its CA certificate. Note host, port, user, password.
 2. **API on Render.** New → Blueprint → this repository (or a web service with root directory `backend`). Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `CORS_ORIGINS`, `JWT_SECRET` and `ADMIN_PASSWORD` (Render's **Generate** button makes strong random values; the admin password can be read later in the dashboard), and add the CA file as a secret file named `ca.pem` (served at `/etc/secrets/ca.pem`, which `DB_SSL_CA` points to). The start command runs `alembic upgrade head` before `uvicorn`, so the schema is always current. Health check: `/health`.
-3. **Demo data.** The demo start command also runs `python -m scripts.seed`, which only fills P001/P002 when they have no entries, so restarts never duplicate data. The script refuses to run when `ENVIRONMENT=production`; this deployment uses `ENVIRONMENT=demo`.
+3. **Demo data.** The demo start command also runs `python -m scripts.seed`, which only fills P001/P002 when they have no entries, so restarts never duplicate data. Migration `0004` is a one-time demo step that topped up every patient existing at that moment to at least 10 synthetic entries on different days; it adds nothing to later sign-ups and is skipped with `ENVIRONMENT=production`. The script refuses to run when `ENVIRONMENT=production`; this deployment uses `ENVIRONMENT=demo`.
 4. **Frontend on Vercel.** Import the repository with root directory `frontend`, framework Vite, and set `VITE_API_URL` to the Render URL. Then put the Vercel URL in the API's `CORS_ORIGINS`.
 
 ---
@@ -386,7 +386,7 @@ Before submission the full stack was also checked end to end with Playwright aga
 **How the output was checked rather than trusted**
 
 - Everything was run, not just generated: 82 backend tests against a real MySQL test database, 29 frontend tests, ESLint and TypeScript with zero warnings, `alembic check` (model and migration match), and a 13-step end-to-end run against the real stack.
-- The ML numbers were checked against the chart: the seeded P001 data falls by design, and the model reports a decreasing trend with R² ≈ 0.9 and a held-out error far below the baseline; P002 correctly reports "not enough data".
+- The ML numbers were checked against the chart: the seeded P001 data falls by design, and the model reports a decreasing trend with R² ≈ 0.9 and a held-out error far below the baseline; an account with entries on fewer than 5 days correctly reports "not enough data".
 - Problems found during review and fixed: a Vitest hook that silently broke mocks (`mockReset` returned from `beforeEach`), Tailwind 4 rejecting custom classes inside `@layer components`, thin font rendering in Safari (switched to self-hosted static Inter), and mobile layout issues (truncated stats, wrapping labels).
 
 **Design choices made deliberately, not by default**

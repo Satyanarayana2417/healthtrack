@@ -71,7 +71,7 @@ export function FeelingOverview({ analytics, entries }: { analytics: Analytics; 
 
         <Panel
           title="How have you been feeling?"
-          subtitle="Your discomfort level each day · 1 is very mild, 10 is the worst"
+          subtitle="Average severity (discomfort) per day · last 30 days · 1 is very mild, 10 is the worst"
           className="lg:col-span-2"
         >
           {analytics.summary.entries_last_30_days === 0 ? (

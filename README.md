@@ -17,6 +17,7 @@ A full-stack symptom tracker with patient and administrator accounts. A patient 
 
 ## Contents
 
+1. [Checking the requirements](#checking-the-requirements)
 1. [Features](#features)
 2. [Architecture](#architecture)
 3. [Database schema](#database-schema)
@@ -29,6 +30,42 @@ A full-stack symptom tracker with patient and administrator accounts. A patient 
 10. [Security considerations](#security-considerations)
 11. [Limitations and future work](#limitations-and-future-work)
 12. [AI Tools Usage](#ai-tools-usage)
+
+---
+
+## Checking the requirements
+
+| Requirement | Where | How it is verified |
+|---|---|---|
+| **Must:** data model with patient ID, description, severity (1–10), timestamp | `backend/app/models/symptom_log.py`, migration `0001` | `test_five_entries_for_one_patient_get_unique_timestamps`; a database `CHECK` also blocks severity outside 1–10 |
+| **Must:** submit endpoint with validation | `POST /api/symptoms` | `201` with `"Symptom recorded successfully"`; `422` with "Symptom description cannot be empty." (empty or spaces) and "Severity must be a whole number from 1 to 10." (0, 11, -3, 7.5, "seven") |
+| **Must:** all logs for a patient, sorted by timestamp ascending | `GET /api/symptoms/{patient_id}` | `test_history_is_sorted_by_timestamp_ascending` |
+| **Should:** form plus table, latest at the bottom | **Log symptom** and **Symptom history** pages | `HistoryPage.test.tsx`: "latest entry at the bottom" |
+| **Should:** error message on network or server failure | Log symptom form | `SymptomForm.test.tsx`: network failure keeps the input and shows the error |
+| **Could:** line chart of average severity, last 30 days | Dashboard and **Analytics** | One point per day with entries (daily average), 30-day window |
+
+**Login comes first.** Records are private, so every symptom endpoint needs a token (without one the API answers `401`). In the browser, click **Create an account**. With the API:
+
+```bash
+API=https://healthtrack-211g.onrender.com        # or http://localhost:8000
+# 1. Create a patient account; the reply holds the token and your patient ID (for example P1005)
+curl -s -X POST $API/api/auth/register -H "Content-Type: application/json" \
+  -d '{"full_name":"Test Patient","username":"testpatient1","password":"<choose a password with a letter and a digit>"}'
+TOKEN=<access_token from the reply>; PID=<patient_id from the reply>
+
+# 2. Valid entry -> 201 "Symptom recorded successfully"
+curl -s -X POST $API/api/symptoms -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d "{\"patient_id\":\"$PID\",\"symptom_description\":\"Headache\",\"severity\":6}"
+
+# 3. Invalid entries -> 422 with a message
+curl -s -X POST $API/api/symptoms -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d "{\"patient_id\":\"$PID\",\"symptom_description\":\"\",\"severity\":11}"
+
+# 4. All entries for the patient, oldest first
+curl -s $API/api/symptoms/$PID -H "Authorization: Bearer $TOKEN"
+```
+
+In the interactive docs (`/docs`), call `POST /api/auth/register` or `/api/auth/login`, copy `access_token`, click **Authorize**, paste it, and every endpoint can be tried from the page.
 
 ---
 
@@ -52,7 +89,7 @@ The seed data has **P001** (22 entries over 24 days with a falling trend) and **
 |---|---|---|
 | ![Log symptom](docs/screenshots/log-symptom.png) | ![History](docs/screenshots/history.png) | ![Phone dashboard](docs/screenshots/mobile-dashboard.png) |
 
-Analytics page: [docs/screenshots/analytics.png](docs/screenshots/analytics.png) · Login page: [docs/screenshots/login.png](docs/screenshots/login.png)
+Analytics page: [docs/screenshots/analytics.png](docs/screenshots/analytics.png) · Login page: [docs/screenshots/login.png](docs/screenshots/login.png) · Administrator dashboard (patient view plus model details): [docs/screenshots/admin-dashboard.png](docs/screenshots/admin-dashboard.png)
 
 ---
 

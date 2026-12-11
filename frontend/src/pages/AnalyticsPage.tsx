@@ -103,7 +103,7 @@ export function AnalyticsPage() {
               subtitle={
                 isAdmin
                   ? 'Daily averages and the fitted trend line'
-                  : 'Your discomfort level each day · 1 is very mild, 10 is the worst'
+                  : 'Average severity (discomfort) per day · last 30 days · 1 is very mild, 10 is the worst'
               }
               className="lg:col-span-2"
             >

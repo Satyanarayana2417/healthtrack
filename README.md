@@ -1,15 +1,15 @@
 # HealthTrack
 
-A full-stack symptom tracker. A patient logs a symptom with a 1–10 severity score, reviews their history, and sees 30-day analytics with a Linear Regression trend that says whether recorded severity is rising, falling or stable.
+A full-stack symptom tracker with patient and administrator accounts. A patient logs a symptom with a 1–10 severity score, reviews their history, and sees 30-day analytics with a Linear Regression trend that says whether recorded severity is rising, falling or stable.
 
-> **Demo project, synthetic data only.** HealthTrack has no login, stores no real patient data, and its trend insight is a statistical summary of the numbers entered. It is **not** medical advice, a diagnosis or a prediction of health events.
+> **Not a medical device.** The trend insight is a statistical summary of the numbers entered. It is **not** medical advice, a diagnosis or a prediction of health events. The sample records P001 and P002 are synthetic.
 
 | | |
 |---|---|
 | **Live app** | https://healthtrack-two-rho.vercel.app (try patients **P001** and **P002**) |
 | **Live API** | https://healthtrack-211g.onrender.com/docs (free tier: the first request after a quiet period can take up to a minute) |
 | **Stack** | React 19 · TypeScript · Vite · Tailwind CSS 4 · Recharts — FastAPI · Pydantic 2 · SQLAlchemy 2 · Alembic — MySQL 8+ — pandas · NumPy · scikit-learn |
-| **Tests** | 50 backend tests (pytest + real MySQL test database) · 15 frontend tests (Vitest + Testing Library) |
+| **Tests** | 72 backend tests (pytest + real MySQL test database) · 22 frontend tests (Vitest + Testing Library) |
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
@@ -36,6 +36,7 @@ A full-stack symptom tracker. A patient logs a symptom with a 1–10 severity sc
 
 | Page | What it does |
 |---|---|
+| **Log in / Create account** | Anyone can create a **patient** account (full name, username, password) and gets their own patient ID (P1001, P1002, ...). Passwords are checked in the browser and on the server (8+ characters, a letter and a digit). Sessions last 8 hours. |
 | **Dashboard** | Total entries, 30-day average severity, most frequent symptom, active days; severity trend chart (observed daily average plus the fitted trend line); the trend insight card; recent entries; severity mix. |
 | **Log symptom** | Patient ID, description (max 500 characters) and a 1–10 severity picker with labelled bands (mild, moderate, high, very high). Validation runs in the browser (Zod) and again on the server (Pydantic); server field errors are shown next to the field. The timestamp is set by the server, never by the client. |
 | **History** | All entries for the patient, oldest first, as the API returns them. Search by text, filter by severity band and date range, jump to the latest entry. A table on desktop and stacked cards on phones. |
@@ -43,7 +44,9 @@ A full-stack symptom tracker. A patient logs a symptom with a 1–10 severity sc
 
 Every page has loading, empty and error states. The API client separates network failure, timeout, validation, server error and "database unavailable", and the UI words each one differently. On a free hosting tier the API can take up to a minute to wake up, so after 4 seconds of loading the UI says so instead of looking frozen.
 
-The patient switcher in the header changes the patient everywhere (stored in `localStorage`). The seed data has **P001** (22 entries over 24 days with a falling trend) and **P002** (4 entries over 3 days, which shows the "not enough data yet" state).
+**Roles.** A **patient** sees and adds records only for their own patient ID: the ID is locked in the form and the server refuses anything else with `403`. An **administrator** sees every patient: the header has a patient switcher that suggests every registered patient and every ID with records. The administrator account is created on start-up from `ADMIN_USERNAME` / `ADMIN_PASSWORD`; nobody can sign up as an administrator.
+
+The seed data has **P001** (22 entries over 24 days with a falling trend) and **P002** (4 entries over 3 days, which shows the "not enough data yet" state); log in as the administrator to view them.
 
 | Log symptom | History | Phone |
 |---|---|---|
@@ -75,22 +78,22 @@ flowchart LR
 healthtrack/
 ├── backend/
 │   ├── app/
-│   │   ├── api/            # routes + shared dependencies (patient_id path validation)
-│   │   ├── core/           # settings (pydantic-settings), error handlers / response envelope
+│   │   ├── api/            # routes, auth dependencies (current user, admin, patient access)
+│   │   ├── core/           # settings, security (scrypt hashing, JWT, login throttle), error handlers
 │   │   ├── database/       # engine, session, TLS connect args
-│   │   ├── models/         # SQLAlchemy model: SymptomLog
+│   │   ├── models/         # SQLAlchemy models: SymptomLog, User
 │   │   ├── schemas/        # Pydantic request/response models
 │   │   ├── services/       # business logic: create/list symptoms, 30-day analytics
 │   │   ├── ml/             # pandas preprocessing, Linear Regression, insight wording
 │   │   └── main.py         # app factory: CORS, handlers, routers, /health
-│   ├── alembic/            # migration 0001_create_symptom_logs
+│   ├── alembic/            # migrations 0001_create_symptom_logs, 0002_create_users
 │   ├── scripts/seed.py     # optional synthetic data for P001 and P002
 │   └── tests/              # pytest suite (runs against a separate test database)
 ├── frontend/
 │   └── src/
 │       ├── pages/          # Dashboard, LogSymptom, History, Analytics, NotFound
 │       ├── components/     # layout, ui, charts, dashboard, symptoms
-│       ├── context/        # PatientContext, ToastContext
+│       ├── context/        # AuthContext (session), PatientContext, ToastContext
 │       ├── hooks/          # useApiResource (stale-request guard, slow flag), usePatientData
 │       ├── services/api.ts # Axios client + ApiError
 │       ├── utils/          # validation (Zod), severity bands, formatting, filters, chart rows
@@ -105,7 +108,7 @@ Routes stay thin: they validate input and call a service. Services hold the logi
 
 ## Database schema
 
-Database `healthtrack_db`, one table, created by the Alembic migration `0001_create_symptom_logs`:
+Database `healthtrack_db`, created by the Alembic migrations `0001_create_symptom_logs` and `0002_create_users`:
 
 ```sql
 CREATE TABLE symptom_logs (
@@ -117,6 +120,20 @@ CREATE TABLE symptom_logs (
   CONSTRAINT ck_symptom_logs_severity_range CHECK (severity BETWEEN 1 AND 10),
   INDEX ix_symptom_logs_patient_id_timestamp (patient_id, timestamp)
 ) CHARACTER SET utf8mb4;
+```
+
+```sql
+CREATE TABLE users (
+  id            INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  username      VARCHAR(30)  NOT NULL UNIQUE,        -- stored lower-case
+  full_name     VARCHAR(100) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,               -- scrypt with a random salt, never the password
+  role          VARCHAR(20)  NOT NULL,               -- 'admin' or 'patient'
+  patient_id    VARCHAR(50)  NULL UNIQUE,            -- a patient's own ID; NULL for admins
+  created_at    DATETIME(6)  NOT NULL,
+  CONSTRAINT ck_users_role CHECK (role IN ('admin', 'patient')),
+  CONSTRAINT ck_users_patient_has_id CHECK (role = 'admin' OR patient_id IS NOT NULL)
+);
 ```
 
 - The composite index serves the two real queries: "all entries for a patient in time order" and "a patient's entries since a date".
@@ -136,12 +153,18 @@ Every response uses one envelope:
 { "success": false, "message": "...", "errors": [ { "field": "severity", "message": "Severity must be a whole number from 1 to 10." } ] }
 ```
 
+All symptom, analytics and patient endpoints need `Authorization: Bearer <access_token>` (from login or sign-up). In `/docs`, click **Authorize** and paste the token. Without it: `401`; a patient asking for another patient's records: `403`.
+
 | Method | Path | Purpose | Success |
 |---|---|---|---|
+| `POST` | `/api/auth/register` | Create a patient account (gets its own patient ID) and log in | `201` with token and user |
+| `POST` | `/api/auth/login` | Log in with username and password | `200` with token and user; `401` wrong details; `429` after 5 failures in 15 min |
+| `GET` | `/api/auth/me` | The logged-in account | `200` |
+| `GET` | `/api/patients` | Every patient with name and entry count (**admins only**) | `200` |
 | `POST` | `/api/symptoms` | Log a symptom | `201` with the saved entry |
 | `GET` | `/api/symptoms/{patient_id}` | A patient's history, **oldest first** | `200` with a list (empty list if none) |
 | `GET` | `/api/analytics/{patient_id}` | 30-day summary, distributions and trend | `200` |
-| `GET` | `/health` | API and database status | `200` `{"status":"ok","database":"connected"}` or `503` |
+| `GET` | `/health` | API and database status (no login needed) | `200` `{"status":"ok","database":"connected"}` or `503` |
 
 **POST /api/symptoms**
 
@@ -239,6 +262,9 @@ Environment variables (`backend/.env`, real environment variables win):
 | `TEST_DB_NAME` | `healthtrack_test_db` | Database the tests wipe and use; must differ from `DB_NAME` |
 | `DB_SSL_CA` | empty | Path to the provider's CA certificate: TLS with server verification |
 | `DB_SSL_REQUIRED` | `false` | TLS without certificate verification (fallback) |
+| `JWT_SECRET` | random per run in development | Signs login tokens; **required** in demo/production (a long random value) |
+| `JWT_EXPIRE_MINUTES` | `480` | Session length |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | empty | Creates this administrator on start-up if it does not exist (never changes an existing account) |
 | `CORS_ORIGINS` | `http://localhost:5173,...` | Comma-separated browser origins allowed to call the API |
 
 ### 3. Frontend
@@ -258,11 +284,11 @@ npm run dev                       # http://localhost:5173
 # Backend: needs the MySQL test database from step 1
 cd backend
 pip install -r requirements-dev.txt
-pytest                            # 50 tests
+pytest                            # 72 tests
 
 # Frontend
 cd frontend
-npm test                          # 15 tests
+npm test                          # 22 tests
 npm run lint
 npm run build                     # type-check + production build
 ```
@@ -272,9 +298,10 @@ npm run build                     # type-check + production build
 - Validation: missing fields, empty/whitespace description, 501-character description, severity 0/11/decimal/string/boolean, bad patient IDs, extra fields and client-supplied timestamps; the error envelope and friendly messages.
 - Behaviour: `201` on create, server-set UTC timestamp, patient ID normalisation, history in ascending order, patient isolation, empty history, `/health` up and down (`503`), database errors mapped to `503` without leaking details.
 - Analytics: 30-day window edges, daily averages with missing days as `null`, distributions, most frequent symptom grouping (case-insensitive).
+- Accounts: salted hashing, tampered tokens, sign-up rules (weak passwords, duplicate usernames, no self-chosen role), login with the same answer for a wrong password and an unknown user, the 5-failure lock-out, `401` on every protected endpoint, a patient limited to their own records (`403` otherwise), and the administrator's patient list.
 - ML: increasing/decreasing/stable directions, the 5-day minimum, missing days not treated as zero, R² labels, chronological holdout and baseline, trend line clipped to 1–10.
 
-**Frontend (Vitest + Testing Library).** Form validation messages, a successful submit and reset, server field errors shown on the right field, network failure keeping the user's input, double-submit protection, history ordering, filters and empty/error states, and the API client's error classification.
+**Frontend (Vitest + Testing Library).** Login and sign-up (validation, wrong password, taken username, redirect after login), the patient ID locked for patients, form validation messages, a successful submit and reset, server field errors shown on the right field, network failure keeping the user's input, double-submit protection, history ordering, filters and empty/error states, and the API client's error classification.
 
 Before submission the full stack was also checked end to end with Playwright against the real API and MySQL (submit → stored → appears last in history; network failure; server error; empty, insufficient-data and connection-problem states), and screenshots were reviewed in Chrome and WebKit at 360–1440 px wide.
 
@@ -289,7 +316,7 @@ Before submission the full stack was also checked end to end with Playwright aga
 | Frontend | Vercel | [`frontend/vercel.json`](frontend/vercel.json) (SPA rewrite) |
 
 1. **Database.** Create a MySQL service and download its CA certificate. Note host, port, user, password.
-2. **API on Render.** New → Blueprint → this repository (or a web service with root directory `backend`). Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `CORS_ORIGINS`, and add the CA file as a secret file named `ca.pem` (served at `/etc/secrets/ca.pem`, which `DB_SSL_CA` points to). The start command runs `alembic upgrade head` before `uvicorn`, so the schema is always current. Health check: `/health`.
+2. **API on Render.** New → Blueprint → this repository (or a web service with root directory `backend`). Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `CORS_ORIGINS`, `JWT_SECRET` and `ADMIN_PASSWORD` (Render's **Generate** button makes strong random values; the admin password can be read later in the dashboard), and add the CA file as a secret file named `ca.pem` (served at `/etc/secrets/ca.pem`, which `DB_SSL_CA` points to). The start command runs `alembic upgrade head` before `uvicorn`, so the schema is always current. Health check: `/health`.
 3. **Demo data.** The demo start command also runs `python -m scripts.seed`, which only fills P001/P002 when they have no entries, so restarts never duplicate data. The script refuses to run when `ENVIRONMENT=production`; this deployment uses `ENVIRONMENT=demo`.
 4. **Frontend on Vercel.** Import the repository with root directory `frontend`, framework Vite, and set `VITE_API_URL` to the Render URL. Then put the Vercel URL in the API's `CORS_ORIGINS`.
 
@@ -298,6 +325,7 @@ Before submission the full stack was also checked end to end with Playwright aga
 ## Key decisions and trade-offs
 
 - **Server-owned timestamps.** The client cannot send a timestamp (rejected, not ignored), so history order cannot be faked and clock skew on the phone does not matter. Stored in UTC; shown in the browser's local time.
+- **Accounts with two roles, enforced by the API.** The browser hides what a patient may not use, but the server is what refuses it, so a hand-made request gets `403`. New patients get a generated ID, so nobody can claim an existing patient's records by typing their ID.
 - **Append-only entries.** The spec asks for create and read only. No update or delete endpoints were added, which also keeps the history trustworthy.
 - **Validation in three layers.** Zod gives instant feedback in the form; Pydantic is the real gate (`StrictInt` so `"6"` and `6.5` fail, `extra="forbid"`); the database `CHECK` protects against any other writer.
 - **One response envelope** with field-level errors, so the frontend maps server errors to the exact input without parsing messages.
@@ -312,8 +340,10 @@ Before submission the full stack was also checked end to end with Playwright aga
 
 ## Security considerations
 
-- **No authentication by design** (not in scope). Anyone who knows a patient ID can read that patient's entries. This is acceptable only for synthetic demo data; a real deployment needs authentication, per-patient authorisation and audit logging before any real health data is stored.
-- **No real health data, no compliance claim.** The project is not HIPAA, GDPR or DPDP compliant and does not claim to be.
+- **Authentication:** passwords are hashed with scrypt and a random salt (standard library, no plain text anywhere); logins return a signed JWT (HS256, 8-hour expiry) checked on every request. A wrong password and an unknown username get the same message and take the same time, so usernames cannot be probed. Five failed logins lock that username for 15 minutes (`429`).
+- **Authorisation on the server**, not just in the UI: a patient token only reaches its own patient ID (`403` otherwise); the patient list is admin-only; nobody can sign up as an admin.
+- **Token storage:** the session is kept in `localStorage` so it survives a refresh; that is readable by scripts on the page, which is acceptable here because React escapes all output. A production system should prefer an `HttpOnly` cookie with CSRF protection.
+- **No compliance claim.** The project is not HIPAA, GDPR or DPDP compliant, has no audit log or password reset yet, and should not hold real health data without them.
 - **Input validation** on every field and on the path parameter; unknown fields rejected; length limits match the column sizes.
 - **SQL injection:** all queries go through SQLAlchemy with bound parameters; no string-built SQL.
 - **XSS:** React escapes all rendered text; no `dangerouslySetInnerHTML`.
@@ -327,7 +357,7 @@ Before submission the full stack was also checked end to end with Playwright aga
 
 ## Limitations and future work
 
-- Authentication and per-patient access control (OAuth2/JWT), then rate limiting on `POST`.
+- Password reset by email, audit logging, refresh tokens in `HttpOnly` cookies, and a shared (Redis) store for the login lock-out when running more than one server.
 - Pagination for long histories (the history endpoint returns all entries, which is fine at demo scale).
 - Edit/delete with an audit trail if the product needs corrections.
 - Time-zone aware day grouping per patient (days are UTC today, so an entry late at night in India can count towards the next UTC day).

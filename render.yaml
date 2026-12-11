@@ -31,3 +31,11 @@ services:
         value: /etc/secrets/ca.pem
       - key: CORS_ORIGINS
         sync: false
+      # Signs login tokens: Render generates a strong random value.
+      - key: JWT_SECRET
+        generateValue: true
+      # Administrator created on first start; read the generated password in the dashboard.
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        generateValue: true

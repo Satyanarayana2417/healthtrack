@@ -19,19 +19,20 @@ A full-stack symptom tracker with patient and administrator accounts. A patient 
 
 1. [The problem](#the-problem)
 2. [The solution](#the-solution)
-3. [Checking the requirements](#checking-the-requirements)
-4. [Features](#features)
-5. [Architecture](#architecture)
-6. [Database schema](#database-schema)
-7. [API](#api)
-8. [How the trend is calculated (ML)](#how-the-trend-is-calculated-ml)
-9. [Run it locally](#run-it-locally)
-10. [Tests](#tests)
-11. [Deployment](#deployment)
-12. [Key decisions and trade-offs](#key-decisions-and-trade-offs)
-13. [Security considerations](#security-considerations)
-14. [Limitations and future work](#limitations-and-future-work)
-15. [AI Tools Usage](#ai-tools-usage)
+3. [What makes it different](#what-makes-it-different)
+4. [Checking the requirements](#checking-the-requirements)
+5. [Features](#features)
+6. [Architecture](#architecture)
+7. [Database schema](#database-schema)
+8. [API](#api)
+9. [How the trend is calculated (ML)](#how-the-trend-is-calculated-ml)
+10. [Run it locally](#run-it-locally)
+11. [Tests](#tests)
+12. [Deployment](#deployment)
+13. [Key decisions and trade-offs](#key-decisions-and-trade-offs)
+14. [Security considerations](#security-considerations)
+15. [Limitations and future work](#limitations-and-future-work)
+16. [AI Tools Usage](#ai-tools-usage)
 
 ---
 
@@ -60,6 +61,14 @@ HealthTrack lets the patient record each symptom when it happens, so the consult
 - **Trend (ML):** a scikit-learn Linear Regression on daily averages says whether recorded severity is increasing, decreasing or stable, and how clear that pattern is. It summarises the numbers entered; it does not diagnose.
 
 With Ravi's entries, the doctor sees the chart drop from 8 to 4 and rise to 7 on Friday, and can ask the right follow-up questions.
+
+## What makes it different
+
+1. **Recorded history, not memory.** Every entry is stored with a server-set time, so the history is complete, in order, and cannot be back-dated from the phone.
+2. **Two views of the same data.** The patient sees only plain words: "You're feeling better than earlier this week", today's level, and one simple graph. The doctor sees the full detail: history, distributions, slope, R² and evaluation numbers.
+3. **Honest insights.** With fewer than 5 days of data the app says "not enough data" instead of guessing; every trend shows how clear the pattern is (clear, fairly clear, unclear), so a weak trend is never shown as a confident one.
+4. **Explainable ML, checked properly.** A Linear Regression the doctor can verify by eye on the chart, evaluated on the most recent days held out in time order and compared with a simple baseline.
+5. **Safe by design.** A patient can only ever read their own records (checked on the server, not just hidden in the UI), and bad data is stopped in three layers: the form, the API and the database.
 
 ---
 

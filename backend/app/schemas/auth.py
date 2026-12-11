@@ -1,5 +1,6 @@
 """Request and response models for sign-up, login and patient lists."""
 import re
+import unicodedata
 from datetime import datetime, timezone
 from typing import Annotated
 
@@ -16,6 +17,16 @@ class RegisterRequest(BaseModel):
     full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
     username: Username
     password: Annotated[str, Field(min_length=8, max_length=128)]
+
+    @field_validator("full_name")
+    @classmethod
+    def real_name(cls, value: str) -> str:
+        if "@" in value:
+            raise ValueError("Enter your name, not an email address.")
+        allowed = all(unicodedata.category(ch)[0] in "LM" or ch in " .'-" for ch in value)
+        if not allowed or sum(ch.isalpha() for ch in value) < 2:
+            raise ValueError("Use letters for your name; spaces, '.', '-' and ' are allowed between names.")
+        return " ".join(value.split())
 
     @field_validator("password")
     @classmethod

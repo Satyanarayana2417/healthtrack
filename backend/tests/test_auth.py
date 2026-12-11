@@ -60,12 +60,25 @@ def test_duplicate_username_is_rejected_case_insensitively(anon_client):
 @pytest.mark.parametrize(
     ("field", "value"),
     [("password", "short1"), ("password", "lettersonly"), ("password", "12345678"),
-     ("username", "ab"), ("username", "has space"), ("full_name", " ")],
+     ("username", "ab"), ("username", "has space"), ("full_name", " "), ("full_name", "Asha123")],
 )
 def test_weak_or_invalid_signup_is_rejected(anon_client, field, value):
     response = register(anon_client, **{field: value})
     assert response.status_code == 422
     assert field in {e["field"] for e in response.json()["errors"]}
+
+
+def test_full_name_cannot_be_an_email(anon_client):
+    response = register(anon_client, full_name="john@gmail.com")
+    assert response.status_code == 422
+    assert response.json()["errors"] == [{"field": "full_name", "message": "Enter your name, not an email address."}]
+
+
+@pytest.mark.parametrize("name", ["Mary-Jane O'Neil", "J. R. Rao", "సత్య నారాయణ", "José Núñez"])
+def test_real_names_are_accepted(anon_client, name):
+    response = register(anon_client, full_name=f"  {name}  ")
+    assert response.status_code == 201
+    assert response.json()["data"]["user"]["full_name"] == name
 
 
 def test_register_cannot_choose_role(anon_client):

@@ -10,12 +10,12 @@ import { EmptyState, ErrorState, LoadingState, Skeleton } from '../components/ui
 import { useAuth } from '../context/AuthContext'
 import { usePatient } from '../context/PatientContext'
 import { useAnalytics, useSymptomHistory } from '../hooks/usePatientData'
-import { formatDay, greeting } from '../utils/format'
+import { firstName as toFirstName, formatDay, greeting } from '../utils/format'
 
 export function DashboardPage() {
   const { patientId } = usePatient()
   const { user } = useAuth()
-  const firstName = user?.role === 'patient' ? user.full_name.trim().split(/\s+/)[0] : null
+  const firstName = user?.role === 'patient' ? toFirstName(user.full_name) : null
   const analytics = useAnalytics()
   const history = useSymptomHistory()
   const data = analytics.data

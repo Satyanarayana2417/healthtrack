@@ -58,6 +58,8 @@ def _friendly(error: dict) -> dict:
         if kind == "string_too_long":
             return {"field": field, "message": "Symptom description must be 500 characters or fewer."}
         return {"field": field, "message": "Symptom description must be text."}
+    if field == "full_name" and kind == "value_error":
+        return {"field": field, "message": str(error.get("ctx", {}).get("error", FULL_NAME_RULE))}
     if field in FIELD_RULES:
         return {"field": field, "message": FIELD_RULES[field]}
     return {"field": field, "message": error.get("msg", "Invalid value.")}

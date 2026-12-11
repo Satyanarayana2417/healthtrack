@@ -16,6 +16,9 @@ if _settings.test_db_name == _settings.db_name:
     raise RuntimeError("TEST_DB_NAME must differ from DB_NAME so tests can never wipe real data.")
 os.environ["DB_NAME"] = _settings.test_db_name
 os.environ["ENVIRONMENT"] = "test"
+# Tests create their own users; never let a local .env bootstrap an admin into the test database.
+os.environ["ADMIN_USERNAME"] = ""
+os.environ["ADMIN_PASSWORD"] = ""
 
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import delete  # noqa: E402

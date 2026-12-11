@@ -7,6 +7,7 @@ import { AuthPage } from '../pages/AuthPage'
 import { ApiError, api } from '../services/api'
 import { renderWithProviders, sessionFor } from '../test/renderWithProviders'
 import type { AuthUser } from '../types/api'
+import { firstName } from '../utils/format'
 
 vi.mock('../services/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/api')>()
@@ -77,6 +78,25 @@ describe('Login and sign-up', () => {
     await user.click(screen.getByRole('button', { name: 'Create account' }))
     expect(await screen.findByText('Include at least one digit.')).toBeInTheDocument()
     expect(registerAccount).not.toHaveBeenCalled()
+  })
+
+  it('rejects an email address typed as the full name', async () => {
+    const user = userEvent.setup()
+    renderAuth('register')
+    await user.type(screen.getByLabelText('Full name'), 'John@gmail.com')
+    await user.type(screen.getByLabelText('Username'), 'john')
+    await user.type(screen.getByLabelText('Password'), 'sunrise2026')
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    await waitFor(() =>
+      expect(screen.getByLabelText('Full name')).toHaveAccessibleDescription('Enter your name, not an email address.'),
+    )
+    expect(registerAccount).not.toHaveBeenCalled()
+  })
+
+  it('greets with a clean first name, even for an older account that stored an email', () => {
+    expect(firstName('  Asha   Rao ')).toBe('Asha')
+    expect(firstName('John@gmail.com')).toBe('John')
+    expect(firstName('john.smith@mail.com')).toBe('John')
   })
 
   it('shows a taken username next to the username field', async () => {

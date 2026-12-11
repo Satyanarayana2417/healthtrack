@@ -36,3 +36,10 @@ export function greeting(now = new Date()): string {
 
 export const formatNumber = (value: number | null | undefined, digits = 1) =>
   value === null || value === undefined ? '—' : value.toFixed(digits)
+
+/** First name for a greeting; older accounts may hold an email in the name field, so use the part before "@". */
+export function firstName(fullName: string): string {
+  const word = fullName.trim().split(/\s+/)[0] ?? ''
+  const base = word.includes('@') ? (word.slice(0, word.indexOf('@')).split(/[._+-]/)[0] ?? '') : word
+  return base.charAt(0).toUpperCase() + base.slice(1)
+}

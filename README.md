@@ -378,7 +378,7 @@ Before submission the full stack was also checked end to end with Playwright aga
 
 **How the output was checked rather than trusted**
 
-- Everything was run, not just generated: 50 backend tests against a real MySQL test database, 15 frontend tests, ESLint and TypeScript with zero warnings, `alembic check` (model and migration match), and a 13-step end-to-end run against the real stack.
+- Everything was run, not just generated: 72 backend tests against a real MySQL test database, 22 frontend tests, ESLint and TypeScript with zero warnings, `alembic check` (model and migration match), and a 13-step end-to-end run against the real stack.
 - The ML numbers were checked against the chart: the seeded P001 data falls by design, and the model reports a decreasing trend with R² ≈ 0.9 and a held-out error far below the baseline; P002 correctly reports "not enough data".
 - Problems found during review and fixed: a Vitest hook that silently broke mocks (`mockReset` returned from `beforeEach`), Tailwind 4 rejecting custom classes inside `@layer components`, thin font rendering in Safari (switched to self-hosted static Inter), and mobile layout issues (truncated stats, wrapping labels).
 

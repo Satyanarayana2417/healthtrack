@@ -6,8 +6,8 @@ A full-stack symptom tracker. A patient logs a symptom with a 1–10 severity sc
 
 | | |
 |---|---|
-| **Live app** | _added after deployment_ |
-| **Live API docs** | _added after deployment_ (`/docs`) |
+| **Live app** | https://healthtrack-two-rho.vercel.app (try patients **P001** and **P002**) |
+| **Live API** | https://healthtrack-211g.onrender.com/docs (free tier: the first request after a quiet period can take up to a minute) |
 | **Stack** | React 19 · TypeScript · Vite · Tailwind CSS 4 · Recharts — FastAPI · Pydantic 2 · SQLAlchemy 2 · Alembic — MySQL 8+ — pandas · NumPy · scikit-learn |
 | **Tests** | 50 backend tests (pytest + real MySQL test database) · 15 frontend tests (Vitest + Testing Library) |
 

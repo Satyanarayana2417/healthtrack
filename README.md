@@ -6,7 +6,7 @@ A full-stack symptom tracker with patient and administrator accounts. A patient 
 
 | | |
 |---|---|
-| **Live app** | https://healthtrack-two-rho.vercel.app (try patients **P001** and **P002**) |
+| **Live app** | https://healthtrack-two-rho.vercel.app (create a patient account, or log in as the administrator to see the sample patients P001 and P002) |
 | **Live API** | https://healthtrack-211g.onrender.com/docs (free tier: the first request after a quiet period can take up to a minute) |
 | **Stack** | React 19 · TypeScript · Vite · Tailwind CSS 4 · Recharts — FastAPI · Pydantic 2 · SQLAlchemy 2 · Alembic — MySQL 8+ — pandas · NumPy · scikit-learn |
 | **Tests** | 72 backend tests (pytest + real MySQL test database) · 22 frontend tests (Vitest + Testing Library) |
@@ -52,7 +52,7 @@ The seed data has **P001** (22 entries over 24 days with a falling trend) and **
 |---|---|---|
 | ![Log symptom](docs/screenshots/log-symptom.png) | ![History](docs/screenshots/history.png) | ![Phone dashboard](docs/screenshots/mobile-dashboard.png) |
 
-Analytics page: [docs/screenshots/analytics.png](docs/screenshots/analytics.png)
+Analytics page: [docs/screenshots/analytics.png](docs/screenshots/analytics.png) · Login page: [docs/screenshots/login.png](docs/screenshots/login.png)
 
 ---
 

@@ -9,7 +9,7 @@ A full-stack symptom tracker with patient and administrator accounts. A patient 
 | **Live app** | https://healthtrack-two-rho.vercel.app (create a patient account, or log in as the administrator to see the sample patients P001 and P002) |
 | **Live API** | https://healthtrack-211g.onrender.com/docs (free tier: the first request after a quiet period can take up to a minute) |
 | **Stack** | React 19 · TypeScript · Vite · Tailwind CSS 4 · Recharts — FastAPI · Pydantic 2 · SQLAlchemy 2 · Alembic — MySQL 8+ — pandas · NumPy · scikit-learn |
-| **Tests** | 86 backend tests (pytest + real MySQL test database) · 42 frontend tests (Vitest + Testing Library) |
+| **Tests** | 86 backend tests (pytest + real MySQL test database) · 43 frontend tests (Vitest + Testing Library) |
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
@@ -334,7 +334,7 @@ pytest                            # 86 tests
 
 # Frontend
 cd frontend
-npm test                          # 42 tests
+npm test                          # 43 tests
 npm run lint
 npm run build                     # type-check + production build
 ```
@@ -424,7 +424,7 @@ Before submission the full stack was also checked end to end with Playwright aga
 
 **How the output was checked rather than trusted**
 
-- Everything was run, not just generated: 86 backend tests against a real MySQL test database, 42 frontend tests, ESLint and TypeScript with zero warnings, `alembic check` (model and migration match), and a 13-step end-to-end run against the real stack.
+- Everything was run, not just generated: 86 backend tests against a real MySQL test database, 43 frontend tests, ESLint and TypeScript with zero warnings, `alembic check` (model and migration match), and a 13-step end-to-end run against the real stack.
 - The ML numbers were checked against the chart: the seeded P001 data falls by design, and the model reports a decreasing trend with R² ≈ 0.9 and a held-out error far below the baseline; an account with entries on fewer than 5 days correctly reports "not enough data".
 - Problems found during review and fixed: a Vitest hook that silently broke mocks (`mockReset` returned from `beforeEach`), Tailwind 4 rejecting custom classes inside `@layer components`, thin font rendering in Safari (switched to self-hosted static Inter), and mobile layout issues (truncated stats, wrapping labels).
 

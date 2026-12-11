@@ -9,7 +9,7 @@ A full-stack symptom tracker with patient and administrator accounts. A patient 
 | **Live app** | https://healthtrack-two-rho.vercel.app (create a patient account, or log in as the administrator to see the sample patients P001 and P002) |
 | **Live API** | https://healthtrack-211g.onrender.com/docs (free tier: the first request after a quiet period can take up to a minute) |
 | **Stack** | React 19 · TypeScript · Vite · Tailwind CSS 4 · Recharts — FastAPI · Pydantic 2 · SQLAlchemy 2 · Alembic — MySQL 8+ — pandas · NumPy · scikit-learn |
-| **Tests** | 72 backend tests (pytest + real MySQL test database) · 22 frontend tests (Vitest + Testing Library) |
+| **Tests** | 78 backend tests (pytest + real MySQL test database) · 27 frontend tests (Vitest + Testing Library) |
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
@@ -44,7 +44,7 @@ A full-stack symptom tracker with patient and administrator accounts. A patient 
 
 Every page has loading, empty and error states. The API client separates network failure, timeout, validation, server error and "database unavailable", and the UI words each one differently. On a free hosting tier the API can take up to a minute to wake up, so after 4 seconds of loading the UI says so instead of looking frozen.
 
-**Roles.** A **patient** sees and adds records only for their own patient ID: the ID is locked in the form and the server refuses anything else with `403`. An **administrator** sees every patient: the header has a patient switcher that suggests every registered patient and every ID with records. The administrator account is created on start-up from `ADMIN_USERNAME` / `ADMIN_PASSWORD`; nobody can sign up as an administrator.
+**Roles.** A **patient** sees and adds records only for their own patient ID: the ID is locked in the form and the server refuses anything else with `403`. An **administrator** sees every patient: the header has a searchable patient picker that lists every patient ID with the account name and entry count (IDs with records but no account show as sample records). The administrator account is created on start-up from `ADMIN_USERNAME` / `ADMIN_PASSWORD`; nobody can sign up as an administrator.
 
 The seed data has **P001** (22 entries over 24 days with a falling trend) and **P002** (4 entries over 3 days, which shows the "not enough data yet" state); log in as the administrator to view them.
 
@@ -284,11 +284,11 @@ npm run dev                       # http://localhost:5173
 # Backend: needs the MySQL test database from step 1
 cd backend
 pip install -r requirements-dev.txt
-pytest                            # 72 tests
+pytest                            # 78 tests
 
 # Frontend
 cd frontend
-npm test                          # 22 tests
+npm test                          # 27 tests
 npm run lint
 npm run build                     # type-check + production build
 ```
@@ -378,7 +378,7 @@ Before submission the full stack was also checked end to end with Playwright aga
 
 **How the output was checked rather than trusted**
 
-- Everything was run, not just generated: 72 backend tests against a real MySQL test database, 22 frontend tests, ESLint and TypeScript with zero warnings, `alembic check` (model and migration match), and a 13-step end-to-end run against the real stack.
+- Everything was run, not just generated: 78 backend tests against a real MySQL test database, 27 frontend tests, ESLint and TypeScript with zero warnings, `alembic check` (model and migration match), and a 13-step end-to-end run against the real stack.
 - The ML numbers were checked against the chart: the seeded P001 data falls by design, and the model reports a decreasing trend with R² ≈ 0.9 and a held-out error far below the baseline; P002 correctly reports "not enough data".
 - Problems found during review and fixed: a Vitest hook that silently broke mocks (`mockReset` returned from `beforeEach`), Tailwind 4 rejecting custom classes inside `@layer components`, thin font rendering in Safari (switched to self-hosted static Inter), and mobile layout issues (truncated stats, wrapping labels).
 

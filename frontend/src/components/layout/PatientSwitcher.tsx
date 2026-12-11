@@ -1,14 +1,30 @@
 import { Check, UserRound } from 'lucide-react'
 import { useEffect, useId, useState, type FormEvent } from 'react'
+import { api } from '../../services/api'
+import type { PatientSummary } from '../../types/api'
 import { usePatient } from '../../context/PatientContext'
 import { patientIdSchema } from '../../utils/validation'
 
-/** Lets the viewer switch between patients (demo: P001, P002). Applies on Enter or the check button. */
+/** Administrators switch between patients here; registered patients are suggested. Applies on Enter or ✓. */
 export function PatientSwitcher() {
   const { patientId, setPatientId } = usePatient()
   const [draft, setDraft] = useState(patientId)
   const [error, setError] = useState<string | null>(null)
   const inputId = useId()
+  const [patients, setPatients] = useState<PatientSummary[]>([])
+
+  useEffect(() => {
+    let active = true
+    api
+      .getPatients()
+      .then((list) => active && setPatients(list))
+      .catch(() => {
+        /* suggestions are optional; typing an ID still works */
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   useEffect(() => setDraft(patientId), [patientId])
 
@@ -45,6 +61,7 @@ export function PatientSwitcher() {
           maxLength={50}
           autoComplete="off"
           spellCheck={false}
+          list={`${inputId}-patients`}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${inputId}-error` : undefined}
           className="num w-20 min-w-0 bg-transparent px-2 text-base font-semibold text-ink uppercase outline-none sm:w-24 sm:text-sm"
@@ -59,6 +76,13 @@ export function PatientSwitcher() {
           <Check className="size-4" aria-hidden />
         </button>
       </div>
+      <datalist id={`${inputId}-patients`}>
+        {patients.map((p) => (
+          <option key={p.patient_id} value={p.patient_id}>
+            {[p.full_name, `${p.entries} entries`].filter(Boolean).join(' · ')}
+          </option>
+        ))}
+      </datalist>
       {error && (
         <p
           id={`${inputId}-error`}

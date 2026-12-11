@@ -1,5 +1,16 @@
 import axios, { AxiosError } from 'axios'
-import type { Analytics, ApiEnvelope, ApiErrorBody, NewSymptomEntry, SymptomEntry } from '../types/api'
+import type {
+  Analytics,
+  ApiEnvelope,
+  ApiErrorBody,
+  AuthSession,
+  AuthUser,
+  LoginInput,
+  NewSymptomEntry,
+  PatientSummary,
+  RegisterInput,
+  SymptomEntry,
+} from '../types/api'
 
 export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/+$/, '')
 
@@ -10,7 +21,26 @@ const client = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-export type ApiErrorKind = 'network' | 'timeout' | 'validation' | 'server' | 'unavailable' | 'other'
+let authToken: string | null = null
+let onSessionExpired: (() => void) | null = null
+
+/** The login token sent with every request (kept in memory here; AuthContext owns storage). */
+export function setAuthToken(token: string | null) {
+  authToken = token
+}
+
+/** Called when the server rejects the token, so the app can return to the login page. */
+export function setSessionExpiredHandler(handler: (() => void) | null) {
+  onSessionExpired = handler
+}
+
+client.interceptors.request.use((config) => {
+  if (authToken) config.headers.set('Authorization', `Bearer ${authToken}`)
+  return config
+})
+
+export type ApiErrorKind =
+  'network' | 'timeout' | 'validation' | 'unauthorized' | 'forbidden' | 'server' | 'unavailable' | 'other'
 
 /** One error type for the whole UI, whatever went wrong underneath. */
 export class ApiError extends Error {
@@ -48,6 +78,12 @@ export function toApiError(error: unknown): ApiError {
   if (status === 422 || status === 400) {
     return new ApiError('validation', serverMessage ?? 'Please check the highlighted fields.', status, fieldErrors)
   }
+  if (status === 401) {
+    return new ApiError('unauthorized', serverMessage ?? 'Please log in to continue.', status)
+  }
+  if (status === 403) {
+    return new ApiError('forbidden', serverMessage ?? 'You do not have access to these records.', status)
+  }
   if (status === 503) {
     return new ApiError('unavailable', serverMessage ?? 'The service is temporarily unavailable.', status)
   }
@@ -62,11 +98,18 @@ async function request<T>(promise: Promise<{ data: ApiEnvelope<T> }>): Promise<T
     const response = await promise
     return response.data.data
   } catch (error) {
-    throw toApiError(error)
+    const apiError = toApiError(error)
+    // A rejected token (expired or revoked) ends the session; a failed login attempt has no token yet.
+    if (apiError.kind === 'unauthorized' && authToken) onSessionExpired?.()
+    throw apiError
   }
 }
 
 export const api = {
+  login: (input: LoginInput) => request<AuthSession>(client.post('/api/auth/login', input)),
+  register: (input: RegisterInput) => request<AuthSession>(client.post('/api/auth/register', input)),
+  me: () => request<AuthUser>(client.get('/api/auth/me')),
+  getPatients: () => request<PatientSummary[]>(client.get('/api/patients')),
   createSymptom: (entry: NewSymptomEntry) => request<SymptomEntry>(client.post('/api/symptoms', entry)),
   getSymptoms: (patientId: string) =>
     request<SymptomEntry[]>(client.get(`/api/symptoms/${encodeURIComponent(patientId)}`)),

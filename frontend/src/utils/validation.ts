@@ -27,3 +27,28 @@ export const symptomFormSchema = z.object({
 
 export type SymptomFormInput = z.input<typeof symptomFormSchema>
 export type SymptomFormValues = z.output<typeof symptomFormSchema>
+
+/** Account rules, matching the backend's sign-up validation. */
+export const USERNAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{2,29}$/
+
+export const loginSchema = z.object({
+  username: z.string().trim().min(1, 'Enter your username.'),
+  password: z.string().min(1, 'Enter your password.'),
+})
+
+export const registerSchema = z.object({
+  full_name: z.string().trim().min(2, 'Enter your full name.').max(100, 'Keep your name under 100 characters.'),
+  username: z
+    .string()
+    .trim()
+    .regex(USERNAME_PATTERN, "Use 3–30 letters, digits, '.', '_' or '-', starting with a letter or digit."),
+  password: z
+    .string()
+    .min(8, 'Use at least 8 characters.')
+    .max(128, 'Use at most 128 characters.')
+    .regex(/[A-Za-z]/, 'Include at least one letter.')
+    .regex(/\d/, 'Include at least one digit.'),
+})
+
+export type LoginValues = z.infer<typeof loginSchema>
+export type RegisterValues = z.infer<typeof registerSchema>

@@ -77,3 +77,39 @@ export interface Analytics {
   severity_distribution: { severity: number; count: number }[]
   trend: TrendInsight
 }
+
+export type Role = 'admin' | 'patient'
+
+export interface AuthUser {
+  id: number
+  username: string
+  full_name: string
+  role: Role
+  /** The patient's own ID; null for administrators. */
+  patient_id: string | null
+}
+
+export interface AuthSession {
+  access_token: string
+  token_type: 'bearer'
+  /** ISO 8601 in UTC */
+  expires_at: string
+  user: AuthUser
+}
+
+export interface LoginInput {
+  username: string
+  password: string
+}
+
+export interface RegisterInput extends LoginInput {
+  full_name: string
+}
+
+export interface PatientSummary {
+  patient_id: string
+  /** Account holder's name; null for records without an account */
+  full_name: string | null
+  entries: number
+  last_entry_at: string | null
+}

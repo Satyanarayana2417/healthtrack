@@ -37,7 +37,7 @@ function useNow(intervalMs = 15_000) {
 }
 
 export function SymptomForm() {
-  const { patientId, setPatientId, refresh } = usePatient()
+  const { patientId, setPatientId, canSwitchPatient, refresh } = usePatient()
   const toast = useToast()
   const now = useNow()
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -112,12 +112,20 @@ export function SymptomForm() {
           <input
             id="patient_id"
             {...register('patient_id')}
+            readOnly={!canSwitchPatient}
             autoComplete="off"
             spellCheck={false}
-            className={`field num uppercase ${errors.patient_id ? 'field-error' : ''}`}
+            className={`field num uppercase ${!canSwitchPatient ? 'cursor-default bg-canvas text-ink-soft' : ''} ${errors.patient_id ? 'field-error' : ''}`}
             aria-invalid={Boolean(errors.patient_id)}
-            aria-describedby={errors.patient_id ? 'patient_id-error' : undefined}
+            aria-describedby={
+              errors.patient_id ? 'patient_id-error' : !canSwitchPatient ? 'patient_id-hint' : undefined
+            }
           />
+          {!canSwitchPatient && !errors.patient_id && (
+            <p id="patient_id-hint" className="mt-1.5 text-xs text-muted">
+              Linked to your account.
+            </p>
+          )}
           {errors.patient_id && (
             <p id="patient_id-error" role="alert" className="mt-1.5 text-sm text-rose-700">
               {errors.patient_id.message}

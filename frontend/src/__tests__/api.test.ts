@@ -42,6 +42,11 @@ describe('toApiError', () => {
     expect(serverError.message).toBe('Something went wrong on our side.')
   })
 
+  it('separates "not logged in" from "not allowed"', () => {
+    expect(toApiError(axiosError(401, { message: 'Please log in to continue.' })).kind).toBe('unauthorized')
+    expect(toApiError(axiosError(403, { message: 'Only administrators can do this.' })).kind).toBe('forbidden')
+  })
+
   it('reports timeouts separately', () => {
     expect(toApiError(axiosError(undefined, undefined, 'ECONNABORTED')).kind).toBe('timeout')
   })

@@ -7,12 +7,15 @@ import { StatsStrip } from '../components/dashboard/StatsStrip'
 import { TrendInsightPanel } from '../components/dashboard/TrendInsightPanel'
 import { Panel } from '../components/ui/Panel'
 import { EmptyState, ErrorState, LoadingState, Skeleton } from '../components/ui/States'
+import { useAuth } from '../context/AuthContext'
 import { usePatient } from '../context/PatientContext'
 import { useAnalytics, useSymptomHistory } from '../hooks/usePatientData'
 import { formatDay, greeting } from '../utils/format'
 
 export function DashboardPage() {
   const { patientId } = usePatient()
+  const { user } = useAuth()
+  const firstName = user?.role === 'patient' ? user.full_name.trim().split(/\s+/)[0] : null
   const analytics = useAnalytics()
   const history = useSymptomHistory()
   const data = analytics.data
@@ -22,7 +25,10 @@ export function DashboardPage() {
       <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-medium text-brand-600">Patient {patientId}</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-[30px]">{greeting()}</h1>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-[30px]">
+            {greeting()}
+            {firstName && `, ${firstName}`}
+          </h1>
           <p className="mt-1 text-[15px] text-muted">Your health journey, one day at a time.</p>
         </div>
         <Link to="/log" className="btn-primary h-11 self-start px-5 sm:self-auto">

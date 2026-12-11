@@ -68,7 +68,8 @@ export function SeveritySelector({ value, onChange, error, name }: Props) {
         {Object.values(BANDS).map((b) => (
           <div key={b.band} className={`min-w-0 ${SPAN[b.band]}`}>
             <div className="mb-1 h-1 rounded-full" style={{ background: b.color, opacity: 0.7 }} />
-            <span className="font-medium text-ink-soft">{b.label}</span> <span className="num whitespace-nowrap">{b.range}</span>
+            <span className="font-medium text-ink-soft">{b.label}</span>{' '}
+            <span className="num whitespace-nowrap">{b.range}</span>
           </div>
         ))}
       </div>

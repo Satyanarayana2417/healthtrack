@@ -1,4 +1,4 @@
-export function Logo({ className = '' }: { className?: string }) {
+export function Logo({ className = '', onDark = false }: { className?: string; onDark?: boolean }) {
   return (
     <span className={`flex items-center gap-2.5 ${className}`}>
       <svg viewBox="0 0 32 32" className="size-8 shrink-0" aria-hidden>
@@ -12,8 +12,8 @@ export function Logo({ className = '' }: { className?: string }) {
           strokeLinejoin="round"
         />
       </svg>
-      <span className="text-[17px] font-semibold tracking-tight text-ink">
-        Health<span className="text-brand-600">Track</span>
+      <span className={`text-[17px] font-semibold tracking-tight ${onDark ? 'text-white' : 'text-ink'}`}>
+        Health<span className={onDark ? 'text-brand-100' : 'text-brand-600'}>Track</span>
       </span>
     </span>
   )

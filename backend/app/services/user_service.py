@@ -22,6 +22,18 @@ class UsernameTaken(Exception):
     pass
 
 
+class PatientHasAccount(Exception):
+    pass
+
+
+class PatientHasNoAccount(Exception):
+    pass
+
+
+class PatientNeedsName(Exception):
+    pass
+
+
 def get_user(db: Session, user_id: int) -> User | None:
     return db.get(User, user_id)
 
@@ -122,3 +134,30 @@ def set_patient_name(db: Session, patient_id: str, full_name: str) -> dict:
             profile.updated_at = utc_now()
     db.commit()
     return next(p for p in list_patients(db) if p["patient_id"] == patient_id)
+
+
+def create_patient_login(db: Session, patient_id: str, username: str, password: str) -> dict:
+    """Admins give a patient ID without an account (for example P001) a login, using its saved name."""
+    if db.scalar(select(User).where(User.patient_id == patient_id)) is not None:
+        raise PatientHasAccount
+    profile = db.get(PatientProfile, patient_id)
+    if profile is None:
+        raise PatientNeedsName
+    db.add(User(username=username, full_name=profile.full_name, password_hash=hash_password(password),
+                role=ROLE_PATIENT, patient_id=patient_id, created_at=utc_now()))
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise UsernameTaken from exc
+    return next(p for p in list_patients(db) if p["patient_id"] == patient_id)
+
+
+def reset_patient_password(db: Session, patient_id: str, password: str) -> User:
+    """Admins set a new password for a patient's account."""
+    user = db.scalar(select(User).where(User.patient_id == patient_id, User.role == ROLE_PATIENT))
+    if user is None:
+        raise PatientHasNoAccount
+    user.password_hash = hash_password(password)
+    db.commit()
+    return user

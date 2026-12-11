@@ -27,19 +27,36 @@ FullName = Annotated[
 ]
 
 
+def _strong_password(value: str) -> str:
+    if not re.search(r"[A-Za-z]", value) or not re.search(r"\d", value):
+        raise ValueError("Password must include at least one letter and one digit.")
+    return value
+
+
+Password = Annotated[str, Field(min_length=8, max_length=128), AfterValidator(_strong_password)]
+
+
 class RegisterRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     full_name: FullName
     username: Username
-    password: Annotated[str, Field(min_length=8, max_length=128)]
+    password: Password
 
-    @field_validator("password")
-    @classmethod
-    def password_strength(cls, value: str) -> str:
-        if not re.search(r"[A-Za-z]", value) or not re.search(r"\d", value):
-            raise ValueError("Password must include at least one letter and one digit.")
-        return value
+
+class PatientLoginCreate(BaseModel):
+    """An administrator gives an existing patient ID (for example P001) its own login."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    username: Username
+    password: Password
+
+
+class PasswordReset(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    password: Password
 
 
 class LoginRequest(BaseModel):

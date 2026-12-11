@@ -112,6 +112,12 @@ export const api = {
   getPatients: () => request<PatientSummary[]>(client.get('/api/patients')),
   renamePatient: (patientId: string, fullName: string) =>
     request<PatientSummary>(client.put(`/api/patients/${encodeURIComponent(patientId)}/name`, { full_name: fullName })),
+  createPatientLogin: (patientId: string, username: string, password: string) =>
+    request<PatientSummary>(
+      client.post(`/api/patients/${encodeURIComponent(patientId)}/account`, { username, password }),
+    ),
+  resetPatientPassword: (patientId: string, password: string) =>
+    request<null>(client.put(`/api/patients/${encodeURIComponent(patientId)}/password`, { password })),
   createSymptom: (entry: NewSymptomEntry) => request<SymptomEntry>(client.post('/api/symptoms', entry)),
   getSymptoms: (patientId: string) =>
     request<SymptomEntry[]>(client.get(`/api/symptoms/${encodeURIComponent(patientId)}`)),

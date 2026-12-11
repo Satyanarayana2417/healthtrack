@@ -197,3 +197,58 @@ def test_browser_may_send_the_rename_request(anon_client):
     )
     assert response.status_code == 200
     assert "PUT" in response.headers["access-control-allow-methods"]
+
+
+# --- admin-created logins -------------------------------------------------------------------
+
+
+def test_admin_creates_a_login_for_named_records(client, anon_client):
+    client.post("/api/symptoms", json={"patient_id": "P001", "symptom_description": "Cough", "severity": 3})
+    client.put("/api/patients/P001/name", json={"full_name": "Priya Nair"})
+    response = client.post("/api/patients/p001/account", json={"username": "Priya", "password": "sunrise2026"})
+    assert response.status_code == 201
+    assert response.json()["data"]["has_account"] is True
+
+    login = anon_client.post("/api/auth/login", json={"username": "priya", "password": "sunrise2026"})
+    assert login.status_code == 200
+    user = login.json()["data"]["user"]
+    assert user == user | {"full_name": "Priya Nair", "role": "patient", "patient_id": "P001"}
+    own = {"Authorization": f"Bearer {login.json()['data']['access_token']}"}
+    assert anon_client.get("/api/symptoms/P001", headers=own).status_code == 200
+    assert anon_client.get("/api/symptoms/P002", headers=own).status_code == 403
+
+
+def test_create_login_rules(client, make_user):
+    body = {"username": "arjun", "password": "sunrise2026"}
+    needs_name = client.post("/api/patients/P002/account", json=body)
+    assert needs_name.status_code == 422 and "Add a name" in needs_name.json()["message"]
+
+    make_user("meena", patient_id="P1001")
+    assert client.post("/api/patients/P1001/account", json=body).status_code == 409
+
+    client.put("/api/patients/P002/name", json={"full_name": "Arjun Mehta"})
+    taken = client.post("/api/patients/P002/account", json=body | {"username": "meena"})
+    assert taken.status_code == 409 and "already taken" in taken.json()["message"]
+    weak = client.post("/api/patients/P002/account", json=body | {"password": "short"})
+    assert weak.status_code == 422
+
+
+def test_admin_resets_a_patient_password(client, anon_client, make_user):
+    make_user("meena", patient_id="P1001", password="oldpass123")
+    for _ in range(5):
+        anon_client.post("/api/auth/login", json={"username": "meena", "password": "wrong-pass1"})
+    response = client.put("/api/patients/P1001/password", json={"password": "newpass456"})
+    assert response.status_code == 200
+    # the new password works at once, even after the lock-out
+    assert anon_client.post("/api/auth/login", json={"username": "meena", "password": "newpass456"}).status_code == 200
+    assert anon_client.post("/api/auth/login", json={"username": "meena", "password": "oldpass123"}).status_code == 401
+    assert client.put("/api/patients/P404/password", json={"password": "newpass456"}).status_code == 404
+
+
+def test_only_admins_manage_logins(anon_client, make_user):
+    _, patient = make_user("meena", patient_id="P1001")
+    for response in (
+        anon_client.post("/api/patients/P001/account", json={"username": "x1y", "password": "sunrise2026"}, headers=patient),
+        anon_client.put("/api/patients/P1001/password", json={"password": "sunrise2026"}, headers=patient),
+    ):
+        assert response.status_code == 403

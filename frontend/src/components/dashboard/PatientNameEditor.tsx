@@ -5,6 +5,7 @@ import { useToast } from '../../context/ToastContext'
 import { ApiError, api } from '../../services/api'
 import type { PatientSummary } from '../../types/api'
 import { fullNameSchema } from '../../utils/validation'
+import { PatientLoginEditor } from './PatientLoginEditor'
 
 /** Admin-only line under the page title: "Patient P001 · Priya Nair" with an inline rename form. */
 export function PatientNameEditor() {
@@ -115,7 +116,7 @@ export function PatientNameEditor() {
   }
 
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-brand-600">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-brand-600">
       <span>
         Patient {patientId}
         {name && <span className="text-ink-soft"> · {name}</span>}
@@ -128,6 +129,7 @@ export function PatientNameEditor() {
       >
         <Pencil className="size-3" aria-hidden /> {name ? 'Edit name' : 'Add name'}
       </button>
-    </p>
+      {patient && <PatientLoginEditor patient={patient} />}
+    </div>
   )
 }

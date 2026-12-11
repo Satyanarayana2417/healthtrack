@@ -47,18 +47,24 @@ export const fullNameSchema = z
     "Use letters for your name; spaces, '.', '-' and ' are allowed between names.",
   )
 
+export const usernameSchema = z
+  .string()
+  .trim()
+  .regex(USERNAME_PATTERN, "Use 3–30 letters, digits, '.', '_' or '-', starting with a letter or digit.")
+
+export const newPasswordSchema = z
+  .string()
+  .min(8, 'Use at least 8 characters.')
+  .max(128, 'Use at most 128 characters.')
+  .regex(/[A-Za-z]/, 'Include at least one letter.')
+  .regex(/\d/, 'Include at least one digit.')
+
+export const patientLoginSchema = z.object({ username: usernameSchema, password: newPasswordSchema })
+
 export const registerSchema = z.object({
   full_name: fullNameSchema,
-  username: z
-    .string()
-    .trim()
-    .regex(USERNAME_PATTERN, "Use 3–30 letters, digits, '.', '_' or '-', starting with a letter or digit."),
-  password: z
-    .string()
-    .min(8, 'Use at least 8 characters.')
-    .max(128, 'Use at most 128 characters.')
-    .regex(/[A-Za-z]/, 'Include at least one letter.')
-    .regex(/\d/, 'Include at least one digit.'),
+  username: usernameSchema,
+  password: newPasswordSchema,
 })
 
 export type LoginValues = z.infer<typeof loginSchema>

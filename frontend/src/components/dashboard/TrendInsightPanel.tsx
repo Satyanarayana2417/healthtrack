@@ -44,7 +44,16 @@ function weeklyChange(change: number, direction: keyof typeof DIRECTION) {
   return `That is ${amount} ${change < 0 ? 'lower' : 'higher'} each week, on a scale of 1 to 10.`
 }
 
-export function TrendInsightPanel({ trend, className = '' }: { trend: TrendInsight; className?: string }) {
+/** Patients get plain words only; `showTechnical` (admins) adds the model's numbers, open by default. */
+export function TrendInsightPanel({
+  trend,
+  className = '',
+  showTechnical = false,
+}: {
+  trend: TrendInsight
+  className?: string
+  showTechnical?: boolean
+}) {
   return (
     <Panel
       title={
@@ -55,10 +64,16 @@ export function TrendInsightPanel({ trend, className = '' }: { trend: TrendInsig
       subtitle="Based on the severity scores you logged"
       className={className}
     >
-      {trend.status === 'ok' && trend.direction ? <TrendResult trend={trend} /> : <InsufficientData trend={trend} />}
+      {trend.status === 'ok' && trend.direction ? (
+        <TrendResult trend={trend} showTechnical={showTechnical} />
+      ) : (
+        <InsufficientData trend={trend} />
+      )}
       <p className="mt-5 flex gap-2 border-t border-line pt-4 text-xs leading-relaxed text-muted">
         <Info className="mt-px size-3.5 shrink-0" aria-hidden />
-        {trend.disclaimer}
+        {showTechnical
+          ? trend.disclaimer
+          : 'This only reflects the scores you logged. It is not a diagnosis or medical advice.'}
       </p>
     </Panel>
   )
@@ -84,7 +99,7 @@ function ScoreBox({ caption, date, score }: { caption: string; date: string; sco
   )
 }
 
-function TrendResult({ trend }: { trend: TrendInsight }) {
+function TrendResult({ trend, showTechnical }: { trend: TrendInsight; showTechnical: boolean }) {
   const direction = DIRECTION[trend.direction!]
   const Icon = direction.icon
   const first = trend.trend_line[0]
@@ -138,37 +153,39 @@ function TrendResult({ trend }: { trend: TrendInsight }) {
         </div>
       )}
 
-      <details className="group mt-4 rounded-xl border border-line">
-        <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-sm font-medium text-ink-soft select-none hover:text-ink [&::-webkit-details-marker]:hidden">
-          Technical details
-          <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
-        </summary>
-        <div className="border-t border-line px-3 py-3">
-          <p className="text-xs leading-relaxed text-muted">
-            Linear Regression (scikit-learn) fitted to the daily average severity. {trend.summary}
-          </p>
-          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
-            <TechMetric label="Slope per week" value={`${weekly > 0 ? '+' : ''}${weekly.toFixed(2)} pts`} />
-            <TechMetric label="Fit (R²)" value={trend.r_squared?.toFixed(2) ?? '—'} />
-            <TechMetric
-              label="Test error (MAE)"
-              value={
-                evaluation
-                  ? `${evaluation.mae.toFixed(2)} (baseline ${evaluation.baseline_mae.toFixed(2)})`
-                  : 'Needs 8+ days'
-              }
-            />
-            <TechMetric
-              label="Days used"
-              value={
-                evaluation
-                  ? `${trend.observed_days} (last ${evaluation.test_days} held out)`
-                  : String(trend.observed_days)
-              }
-            />
-          </dl>
-        </div>
-      </details>
+      {showTechnical && (
+        <details open className="group mt-4 rounded-xl border border-line">
+          <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-sm font-medium text-ink-soft select-none hover:text-ink [&::-webkit-details-marker]:hidden">
+            Technical details
+            <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <div className="border-t border-line px-3 py-3">
+            <p className="text-xs leading-relaxed text-muted">
+              Linear Regression (scikit-learn) fitted to the daily average severity. {trend.summary}
+            </p>
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+              <TechMetric label="Slope per week" value={`${weekly > 0 ? '+' : ''}${weekly.toFixed(2)} pts`} />
+              <TechMetric label="Fit (R²)" value={trend.r_squared?.toFixed(2) ?? '—'} />
+              <TechMetric
+                label="Test error (MAE)"
+                value={
+                  evaluation
+                    ? `${evaluation.mae.toFixed(2)} (baseline ${evaluation.baseline_mae.toFixed(2)})`
+                    : 'Needs 8+ days'
+                }
+              />
+              <TechMetric
+                label="Days used"
+                value={
+                  evaluation
+                    ? `${trend.observed_days} (last ${evaluation.test_days} held out)`
+                    : String(trend.observed_days)
+                }
+              />
+            </dl>
+          </div>
+        </details>
+      )}
     </div>
   )
 }

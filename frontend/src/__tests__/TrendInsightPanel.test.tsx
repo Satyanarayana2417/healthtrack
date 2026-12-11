@@ -39,10 +39,15 @@ describe('TrendInsightPanel', () => {
     expect(screen.getByText('Clear pattern')).toBeInTheDocument()
   })
 
-  it('keeps the model numbers under Technical details', () => {
-    render(<TrendInsightPanel trend={base} />)
+  it('never shows model terms to patients', () => {
+    const { container } = render(<TrendInsightPanel trend={base} />)
+    expect(container.textContent).not.toMatch(/Technical|Regression|R²|MAE|slope|model|statistical/i)
+  })
+
+  it('shows administrators the model numbers, open', () => {
+    render(<TrendInsightPanel trend={base} showTechnical />)
     expect(screen.getByText('Technical details')).toBeInTheDocument()
-    expect(screen.getByText('0.76')).not.toBeVisible()
+    expect(screen.getByText('0.76')).toBeVisible()
   })
 
   it('tells a patient how many more days are needed', () => {

@@ -10,7 +10,15 @@ interface TooltipPayload {
   payload: Row
 }
 
-function TrendTooltip({ active, payload }: { active?: boolean; payload?: TooltipPayload[] }) {
+function TrendTooltip({
+  active,
+  payload,
+  simple = false,
+}: {
+  active?: boolean
+  payload?: TooltipPayload[]
+  simple?: boolean
+}) {
   if (!active || !payload?.length) return null
   const row = payload[0].payload
   return (
@@ -21,7 +29,8 @@ function TrendTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
       ) : (
         <p className="flex items-center gap-2 text-ink-soft">
           <span className="size-2 rounded-full" style={{ background: OBSERVED }} />
-          Your score <span className="num ml-auto pl-3 font-semibold text-ink">{row.observed.toFixed(1)} / 10</span>
+          {simple ? 'Discomfort level' : 'Your score'}{' '}
+          <span className="num ml-auto pl-3 font-semibold text-ink">{row.observed.toFixed(1)} / 10</span>
         </p>
       )}
       {row.observed !== null && (
@@ -29,7 +38,7 @@ function TrendTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
           {row.count} {row.count === 1 ? 'entry' : 'entries'}
         </p>
       )}
-      {row.estimate !== null && (
+      {!simple && row.estimate !== null && (
         <p className="mt-1.5 flex items-center gap-2 text-ink-soft">
           <span className="h-0.5 w-2 rounded" style={{ background: ESTIMATE }} />
           Overall direction <span className="num ml-auto pl-3 font-semibold text-ink">{row.estimate.toFixed(1)}</span>
@@ -39,9 +48,10 @@ function TrendTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
   )
 }
 
-export function SeverityTrendChart({ analytics }: { analytics: Analytics }) {
+/** `simple` (patients): only the daily score line, no legend and no fitted line. */
+export function SeverityTrendChart({ analytics, simple = false }: { analytics: Analytics; simple?: boolean }) {
   const rows = buildTrendRows(analytics)
-  const hasEstimate = analytics.trend.trend_line.length > 0
+  const hasEstimate = !simple && analytics.trend.trend_line.length > 0
 
   return (
     <div
@@ -69,14 +79,16 @@ export function SeverityTrendChart({ analytics }: { analytics: Analytics }) {
             axisLine={false}
             allowDecimals={false}
           />
-          <Tooltip content={<TrendTooltip />} cursor={{ stroke: '#cfd7e3', strokeDasharray: '4 4' }} />
-          <Legend
-            verticalAlign="top"
-            align="right"
-            height={32}
-            iconType="plainline"
-            wrapperStyle={{ fontSize: 12, color: '#33435a' }}
-          />
+          <Tooltip content={<TrendTooltip simple={simple} />} cursor={{ stroke: '#cfd7e3', strokeDasharray: '4 4' }} />
+          {!simple && (
+            <Legend
+              verticalAlign="top"
+              align="right"
+              height={32}
+              iconType="plainline"
+              wrapperStyle={{ fontSize: 12, color: '#33435a' }}
+            />
+          )}
           <Line
             name="Your daily score"
             type="linear"

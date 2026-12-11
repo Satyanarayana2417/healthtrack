@@ -10,6 +10,7 @@ import { TrendInsightPanel } from '../components/dashboard/TrendInsightPanel'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States'
+import { useAuth } from '../context/AuthContext'
 import { usePatient } from '../context/PatientContext'
 import { useAnalytics } from '../hooks/usePatientData'
 import type { Analytics } from '../types/api'
@@ -67,6 +68,7 @@ function ModelDetails({ analytics }: { analytics: Analytics }) {
 export function AnalyticsPage() {
   const { patientId } = usePatient()
   const { data, error, slow, reload } = useAnalytics()
+  const isAdmin = useAuth().user?.role === 'admin'
 
   return (
     <>
@@ -97,13 +99,17 @@ export function AnalyticsPage() {
           <StatsStrip analytics={data} />
           <div className="grid gap-6 lg:grid-cols-3">
             <Panel
-              title="Average severity over 30 days"
-              subtitle="Your daily scores and the overall direction"
+              title={isAdmin ? 'Average severity over 30 days' : 'How have you been feeling?'}
+              subtitle={
+                isAdmin
+                  ? 'Daily averages and the fitted trend line'
+                  : 'Your discomfort level each day · 1 is very mild, 10 is the worst'
+              }
               className="lg:col-span-2"
             >
-              <SeverityTrendChart analytics={data} />
+              <SeverityTrendChart analytics={data} simple={!isAdmin} />
             </Panel>
-            <TrendInsightPanel trend={data.trend} />
+            <TrendInsightPanel trend={data.trend} showTechnical={isAdmin} />
           </div>
           <div className="grid gap-6 lg:grid-cols-2">
             <Panel title="Daily symptom frequency" subtitle="Entries logged per day">
@@ -113,7 +119,7 @@ export function AnalyticsPage() {
               <SeverityDistributionChart analytics={data} />
             </Panel>
           </div>
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className={`grid gap-6 ${isAdmin ? 'lg:grid-cols-2' : ''}`}>
             <Panel title="Symptom distribution" subtitle="Most logged symptoms · last 30 days">
               {data.symptom_distribution.length ? (
                 <SymptomDistribution analytics={data} />
@@ -121,7 +127,7 @@ export function AnalyticsPage() {
                 <p className="text-sm text-muted">No entries in the last 30 days.</p>
               )}
             </Panel>
-            <ModelDetails analytics={data} />
+            {isAdmin && <ModelDetails analytics={data} />}
           </div>
         </div>
       )}
